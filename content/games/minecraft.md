@@ -4,7 +4,7 @@ draft = false
 title = 'mc'
 author = "彭杨浩宇"
 +++
-<p>来玩一下我们制作的俄罗斯方块：</p>
+<p>来玩一下我们制作的我的世界战斗卡牌：</p>
 
 <iframe 
     src="/games/minecraft/index.html" 
