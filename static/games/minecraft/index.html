@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>末影龙卡牌战 | PKThomas</title>
+<style>
+    body {
+        background-color: #121212;
+        color: #fff;
+        font-family: monospace;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        min-height: 100vh;
+        margin: 0;
+        padding: 20px 10px;
+        box-sizing: border-box;
+    }
+    .game-container {
+        display: flex;
+        gap: 20px;
+        align-items: flex-start;
+        position: relative;
+    }
+    .battle-area {
+        background: #000;
+        border: 2px solid #333;
+        box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+        padding: 16px;
+        width: 560px;
+        max-width: 100%;
+        box-sizing: border-box;
+        position: relative;
+    }
+    .fighters {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+    .fighter {
+        flex: 1;
+        border: 2px solid #333;
+        background: #1e1e1e;
+        border-radius: 5px;
+        padding: 10px;
+        min-width: 0;
+    }
+    .fighter h2 {
+        margin: 0 0 8px 0;
+        font-size: 14px;
+        color: #888;
+        font-weight: normal;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+    }
+    .fighter .num {
+        font-size: 18px;
+        font-weight: bold;
+        color: #4CAF50;
+    }
+    .fighter .num.dragon { color: #F00000; }
+    .bar {
+        height: 10px;
+        background: #2a2a2a;
+        border: 1px solid #333;
+        overflow: hidden;
+        margin-bottom: 8px;
+    }
+    .bar > i {
+        display: block;
+        height: 100%;
+        transition: width .25s;
+    }
+    .bar.player > i { background: #4CAF50; }
+    .bar.dragon > i { background: #F00000; }
+    .small { font-size: 12px; color: #888; }
+    .small b { color: #4CAF50; }
+    .equip { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+    .equip span {
+        font-size: 10px;
+        color: #888;
+        border: 1px solid #333;
+        padding: 1px 4px;
+    }
+    .crystals { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+    .crystal {
+        width: 16px; height: 16px;
+        background: #A000F0;
+        border: 1px solid #d060ff;
+        box-shadow: 0 0 6px #A000F0aa;
+    }
+    .crystal.dead {
+        background: #222;
+        border-color: #333;
+        box-shadow: none;
+    }
+    .intent {
+        border: 2px solid #333;
+        background: #1e1e1e;
+        border-radius: 5px;
+        padding: 8px 12px;
+        margin-bottom: 14px;
+        font-size: 13px;
+        color: #aaa;
+    }
+    .intent b { color: #F0A000; }
+    .hand {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+    .card {
+        background: #1e1e1e;
+        border: 2px solid #333;
+        padding: 10px;
+        cursor: pointer;
+        position: relative;
+        min-height: 100px;
+        box-sizing: border-box;
+        transition: border-color .15s, box-shadow .15s, opacity .15s;
+    }
+    
+    /* 基础悬停 */
+    .card:hover:not(.disabled) {
+        box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+    }
+
+    /* 特殊卡牌颜色与发光 */
+    .card.card-diamond {
+        border-color: #00e5ff;
+        box-shadow: 0 0 8px rgba(0, 229, 255, 0.4);
+    }
+    .card.card-diamond:hover:not(.disabled) {
+        box-shadow: 0 0 15px rgba(0, 229, 255, 0.8);
+    }
+
+    .card.card-alloy {
+        border-color: #ffd700;
+        box-shadow: 0 0 8px rgba(255, 215, 0, 0.4);
+    }
+    .card.card-alloy:hover:not(.disabled) {
+        box-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
+    }
+
+    .card.card-sharpness {
+        border-color: #b066ff;
+        box-shadow: 0 0 8px rgba(176, 102, 255, 0.4);
+    }
+    .card.card-sharpness:hover:not(.disabled) {
+        box-shadow: 0 0 15px rgba(176, 102, 255, 0.8);
+    }
+
+    .card.card-apple {
+        border-color: #22c55e;
+        box-shadow: 0 0 8px rgba(34, 197, 94, 0.4);
+    }
+    .card.card-apple:hover:not(.disabled) {
+        box-shadow: 0 0 15px rgba(34, 197, 94, 0.8);
+    }
+
+    /* 已使用或不可用状态：强制覆盖特效并变暗 */
+    .card.disabled {
+        opacity: .3;
+        cursor: not-allowed;
+        border-color: #333 !important;
+        box-shadow: none !important;
+    }
+
+    .card .cost {
+        position: absolute;
+        top: 8px; right: 8px;
+        width: 22px; height: 22px;
+        background: #333;
+        color: #4CAF50;
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        font-weight: bold;
+    }
+    .card.disabled .cost { color: #555; }
+    .card h3 {
+        margin: 0 0 6px 0;
+        font-size: 14px;
+        font-weight: bold;
+        padding-right: 26px;
+    }
+    .card p {
+        margin: 0;
+        font-size: 11px;
+        line-height: 1.5;
+        color: #888;
+    }
+    .type-tag {
+        display: inline-block;
+        font-size: 10px;
+        color: #666;
+        border: 1px solid #333;
+        padding: 1px 4px;
+        margin-top: 6px;
+    }
+    .actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+    }
+    button {
+        background: #1e1e1e;
+        color: #fff;
+        border: 2px solid #333;
+        border-radius: 5px;
+        padding: 10px 18px;
+        font-family: monospace;
+        font-size: 14px;
+        cursor: pointer;
+        transition: border-color .15s, color .15s;
+    }
+    button:hover:not(:disabled) {
+        border-color: #4CAF50;
+        color: #4CAF50;
+    }
+    button:disabled {
+        opacity: .3;
+        cursor: not-allowed;
+    }
+    .log {
+        background: #0a0a0a;
+        border: 2px solid #333;
+        border-radius: 5px;
+        padding: 10px;
+        height: 120px;
+        overflow-y: auto;
+        font-size: 12px;
+        line-height: 1.7;
+        color: #aaa;
+    }
+    .log .good { color: #4CAF50; }
+    .log .bad  { color: #F00000; }
+    .log .info { color: #00F0F0; }
+    .info {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        width: 150px;
+        flex-shrink: 0;
+    }
+    .panel {
+        border: 2px solid #333;
+        padding: 10px;
+        text-align: center;
+        background: #1e1e1e;
+        border-radius: 5px;
+    }
+    .panel h3 {
+        margin: 0 0 10px 0;
+        font-size: 14px;
+        color: #888;
+        font-weight: normal;
+    }
+    .panel span {
+        font-size: 20px;
+        font-weight: bold;
+        color: #4CAF50;
+    }
+    .controls {
+        font-size: 12px;
+        color: #aaa;
+        line-height: 1.8;
+        text-align: left;
+    }
+    .controls strong { color: #888; }
+    #gameOver {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: red;
+        font-size: 30px;
+        font-weight: bold;
+        display: none;
+        text-shadow: 0 0 10px red;
+        z-index: 10;
+        text-align: center;
+        white-space: nowrap;
+    }
+    @media (max-width: 720px) {
+        .game-container { flex-direction: column; align-items: stretch; }
+        .battle-area { width: 100%; }
+        .info { width: 100%; flex-direction: row; flex-wrap: wrap; }
+        .info .panel { flex: 1; min-width: 90px; }
+        .info .controls { flex-basis: 100%; }
+    }
+</style>
+</head>
+<body>
+
+<div id="gameOver">GAME OVER<br><span style="font-size:16px; color:#fff; text-shadow:none;">按 Q 重新开始</span></div>
+
+<div class="game-container">
+    <div class="battle-area">
+        <div class="fighters">
+            <div class="fighter">
+                <h2>你 <span class="num" id="php">30.0</span></h2>
+                <div class="bar player"><i id="pbar" style="width:100%"></i></div>
+                <div class="small">防御 <b id="defense">7%</b></div>
+                <div class="equip" id="equipRow"></div>
+            </div>
+            <div class="fighter">
+                <h2>末影龙 <span class="num dragon" id="ehp">300.0</span></h2>
+                <div class="bar dragon"><i id="ebar" style="width:100%"></i></div>
+                <div class="small">水晶 <b id="crystals">6</b>/6</div>
+                <div class="crystals" id="crystalRow"></div>
+            </div>
+        </div>
+
+        <div class="intent">末影龙意图：<b id="intentText">...</b></div>
+
+        <div class="hand" id="hand"></div>
+
+        <div class="actions">
+            <button id="endTurn">结束回合</button>
+            <button id="restart">重新开始</button>
+        </div>
+
+        <div class="log" id="log"></div>
+    </div>
+
+    <div class="info">
+        <div class="panel">
+            <h3>ENERGY</h3>
+            <span id="energy">5</span>
+        </div>
+        <div class="panel">
+            <h3>TURN</h3>
+            <span id="turn">1</span>
+        </div>
+        <div class="panel">
+            <h3>SHARPNESS</h3>
+            <span id="sharpness">无</span>
+        </div>
+        <div class="panel controls">
+            <strong>操作说明：</strong><br>
+            点击卡牌使用<br>
+            装备卡升级护甲<br>
+            Q 重新开始
+        </div>
+    </div>
+</div>
+
+<script>
+const ARMOR_SLOTS = [
+    { id:'helmet', name:'头盔', base:1 },
+    { id:'chest',  name:'胸甲', base:3 },
+    { id:'legs',   name:'裤子', base:2 },
+    { id:'boots',  name:'靴子', base:1 },
+];
+
+const MATERIALS = ['皮革','铜质','铁质','钻石','合金'];
+const ROMANS = ['I', 'II', 'III', 'IV', 'V'];
+const SHARP_BONUS = [0, 1, 3, 6, 10, 15];
+
+const CARD_POOL = [
+    { id:'strike', name:'平A', cost:1, type:'attack', base:7, mult:1.0, desc:'造成 7.0 点伤害' },
+    { id:'sweep',  name:'横扫', cost:1, type:'attack', base:7, mult:0.8, desc:'造成 5.6 点伤害；对另外两个目标造成 50% 伤害' },
+    { id:'heavy',  name:'重击', cost:1, type:'attack', base:7, mult:1.1, desc:'对目标造成 7.7 点伤害（110%）' },
+    { id:'crit',   name:'暴击', cost:1, type:'attack', base:7, mult:1.2, desc:'对目标造成 8.4 点伤害（120%）' },
+    { id:'bow',    name:'弓',   cost:1, type:'bow',    value:5, desc:'摧毁一个水晶；无水晶时对龙造成 5.0 点伤害' },
+    { id:'water',  name:'落地水', cost:0, type:'water',         desc:'抵消下一次击飞' },
+    { id:'apple',  name:'金苹果', cost:1, type:'heal',   value:6, desc:'回复 6.0 点生命' },
+];
+
+const CRYSTAL_HEAL = 2;
+let S;
+
+function newGame() {
+    S = {
+        php: 30.0, pmax: 30.0,
+        ehp: 300.0, emax: 300.0,
+        crystals: 6, maxCrystals: 6,
+        energy: 5, maxEnergy: 5,
+        turn: 1,
+        hand: [],
+        sharpness: 0,
+        water: false,
+        flying: false,
+        charging: false,
+        intent: null,
+        over: false,
+        armor: { helmet:0, chest:0, legs:0, boots:0 },
+    };
+    document.getElementById('log').innerHTML = '';
+    document.getElementById('gameOver').style.display = 'none';
+    log('战斗开始。你穿上了皮革套装，总防御 7%。末影龙带着 6 个水晶出现在你面前。', 'info');
+    S.intent = pickIntent();
+    startPlayerTurn();
+}
+
+function getDefense() {
+    let sum = 0;
+    for (const slot of ARMOR_SLOTS) {
+        sum += slot.base + S.armor[slot.id];
+    }
+    return sum;
+}
+
+function getSharpnessBonus(lv) {
+    return SHARP_BONUS[lv] || 0;
+}
+
+function log(text, cls) {
+    const el = document.getElementById('log');
+    const div = document.createElement('div');
+    if (cls) div.className = cls;
+    div.textContent = text;
+    el.appendChild(div);
+    el.scrollTop = el.scrollHeight;
+}
+
+function getUpgradeCards() {
+    const cards = [];
+    for (const slot of ARMOR_SLOTS) {
+        const lvl = S.armor[slot.id];
+        if (lvl < MATERIALS.length - 1) {
+            const nextMat = MATERIALS[lvl + 1];
+            const curDef = slot.base + lvl;
+            const nextDef = curDef + 1;
+            cards.push({
+                id: `upgrade-${slot.id}-${lvl + 1}`,
+                name: `${nextMat}${slot.name}`,
+                cost: 1,
+                type: 'upgrade',
+                slot: slot.id,
+                level: lvl + 1,
+                desc: `${slot.name}升级为${nextMat}，该部位防御从 ${curDef} 提升至 ${nextDef}`,
+            });
+        }
+    }
+    return cards;
+}
+
+function getSharpnessCard() {
+    if (S.sharpness < 5) {
+        const nextLv = S.sharpness + 1;
+        const nextBonus = getSharpnessBonus(nextLv);
+        return {
+            id: 'sharpness',
+            name: `锋利 ${ROMANS[nextLv - 1]}`,
+            cost: 2,
+            type: 'sharpness',
+            desc: `所有攻击牌获得锋利 ${ROMANS[nextLv - 1]}，伤害加成提升至 ${nextBonus}%`
+        };
+    }
+    return null;
+}
+
+function drawHand() {
+    const hand = [];
+    const counts = {};
+    let hasWater = false;
+    let hasSharp = false;
+    
+    const upgrades = getUpgradeCards();
+    const sharpCard = getSharpnessCard();
+    
+    let guard = 0;
+    while (hand.length < 8 && guard < 1000) {
+        guard++;
+        
+        const roll = Math.random();
+        let type = 'base';
+        
+        if (roll >= 0.7 && roll < 0.85) {
+            if (upgrades.length > 0) type = 'equip';
+        } else if (roll >= 0.85) {
+            if (sharpCard && !hasSharp) type = 'sharp';
+        }
+        
+        if (type === 'base') {
+            const availableBase = CARD_POOL.filter(c => {
+                if (c.id === 'water' && hasWater) return false;
+                if (c.id !== 'water' && (counts[c.id] || 0) >= 2) return false;
+                return true;
+            });
+            
+            if (availableBase.length > 0) {
+                const card = availableBase[Math.floor(Math.random() * availableBase.length)];
+                if (card.id === 'water') hasWater = true;
+                hand.push({ ...card, used: false });
+                counts[card.id] = (counts[card.id] || 0) + 1;
+            }
+        } else if (type === 'equip') {
+            const card = upgrades[Math.floor(Math.random() * upgrades.length)];
+            const eqCount = hand.filter(x => x.type === 'upgrade').length;
+            const c = counts[card.id] || 0;
+            if (eqCount < 2 && c === 0) {
+                hand.push({ ...card, used: false });
+                counts[card.id] = 1;
+            }
+        } else if (type === 'sharp') {
+            hand.push({ ...sharpCard, used: false });
+            hasSharp = true;
+            counts['sharpness'] = 1;
+        }
+    }
+    
+    return hand;
+}
+
+function startPlayerTurn() {
+    S.energy = S.maxEnergy;
+    S.water = false;
+    S.hand = drawHand();
+    render();
+}
+
+function pickIntent() {
+    if (S.charging) {
+        S.charging = false;
+        return { type:'breath', damage:12.0, label:'龙息（蓄力）' };
+    }
+    const r = Math.random();
+    if (r < 0.4)  return { type:'breath', damage:8.0,  label:'龙息' };
+    if (r < 0.65) return { type:'knockback', damage:14.0, label:'击飞' };
+    if (r < 0.85) return { type:'fly', label:'飞翔（本回合减伤）' };
+    S.charging = true;
+    return { type:'land', label:'落到柱子（下回合龙息增强）' };
+}
+
+function dealDamage(dmg) {
+    const def = getDefense();
+    const reduced = Number((dmg * (1 - def / 100)).toFixed(1));
+    const saved = Number((dmg - reduced).toFixed(1));
+    S.php = Number(Math.max(0, S.php - reduced).toFixed(1));
+    return { reduced, saved };
+}
+
+function calcDmg(baseVal, mult = 1.0) {
+    const bonus = getSharpnessBonus(S.sharpness);
+    return Number((baseVal * mult * (1 + bonus / 100)).toFixed(1));
+}
+
+function playCard(index) {
+    if (S.over) return;
+    const card = S.hand[index];
+    if (!card || card.used || card.cost > S.energy) return;
+    S.energy -= card.cost;
+
+    if (card.type === 'attack') {
+        let dmg = calcDmg(card.base, card.mult);
+        if (S.flying) dmg = Number((dmg / 2).toFixed(1));
+        S.ehp = Number(Math.max(0, S.ehp - dmg).toFixed(1));
+        log(`你使用【${card.name}】，造成 ${dmg} 点伤害。` + (S.flying ? '（飞翔减半）' : ''), 'good');
+    } else if (card.type === 'bow') {
+        if (S.crystals > 0) {
+            S.crystals--;
+            log(`你使用【${card.name}】，射爆了一个水晶！还剩 ${S.crystals} 个。`, 'good');
+        } else {
+            let dmg = card.value;
+            if (S.flying) dmg = Number((dmg / 2).toFixed(1));
+            S.ehp = Number(Math.max(0, S.ehp - dmg).toFixed(1));
+            log(`你使用【${card.name}】，对末影龙造成 ${dmg} 点伤害。` + (S.flying ? '（飞翔减半）' : ''), 'good');
+        }
+    } else if (card.type === 'water') {
+        S.water = true;
+        log(`你使用了【${card.name}】，准备应对击飞。`, 'info');
+    } else if (card.type === 'heal') {
+        S.php = Number(Math.min(S.pmax, S.php + card.value).toFixed(1));
+        log(`你使用【${card.name}】，回复 ${card.value.toFixed(1)} 点生命。`, 'good');
+    } else if (card.type === 'sharpness') {
+        S.sharpness += 1;
+        log(`你使用了【${card.name}】，所有攻击牌获得锋利 ${ROMANS[S.sharpness - 1]}，伤害加成提升至 ${getSharpnessBonus(S.sharpness)}%。`, 'info');
+    } else if (card.type === 'upgrade') {
+        S.armor[card.slot] = card.level;
+        const slot = ARMOR_SLOTS.find(s => s.id === card.slot);
+        const def = slot.base + card.level;
+        log(`你换上了【${card.name}】，${slot.name}防御提升至 ${def}，总防御 ${getDefense()}%。`, 'info');
+    }
+
+    card.used = true;
+
+    checkOver();
+    render();
+}
+
+function endTurn() {
+    if (S.over) return;
+    S.hand = [];
+
+    S.flying = (S.intent && S.intent.type === 'fly');
+
+    if (S.intent) {
+        if (S.intent.type === 'breath') {
+            const dmg = S.intent.damage;
+            const { reduced, saved } = dealDamage(dmg);
+            log(`末影龙喷出龙息，造成 ${dmg.toFixed(1)} 点伤害，防御减免 ${saved.toFixed(1)} 点，你受到 ${reduced.toFixed(1)} 点伤害。`, 'bad');
+        } else if (S.intent.type === 'knockback') {
+            if (S.water) {
+                log(`末影龙将你击飞，但你用落地水稳稳落地，没有受伤！`, 'good');
+            } else {
+                const dmg = S.intent.damage;
+                const { reduced, saved } = dealDamage(dmg);
+                log(`末影龙将你击飞，造成 ${dmg.toFixed(1)} 点伤害，防御减免 ${saved.toFixed(1)} 点，你受到 ${reduced.toFixed(1)} 点伤害。`, 'bad');
+            }
+        } else if (S.intent.type === 'fly') {
+            log(`末影龙在天空中飞翔，本回合受到的伤害减半。`, 'info');
+        } else if (S.intent.type === 'land') {
+            log(`末影龙落到了柱子上，暂时没有攻击。下回合龙息会更强。`, 'info');
+        }
+    }
+
+    if (S.crystals > 0 && S.ehp > 0) {
+        const heal = Number(Math.min(S.crystals * CRYSTAL_HEAL, S.emax - S.ehp).toFixed(1));
+        if (heal > 0) {
+            S.ehp = Number((S.ehp + heal).toFixed(1));
+            log(`剩余 ${S.crystals} 个水晶为末影龙回复了 ${heal.toFixed(1)} 点生命。`, 'bad');
+        }
+    }
+
+    checkOver();
+
+    if (!S.over) {
+        S.turn++;
+        S.intent = pickIntent();
+        startPlayerTurn();
+    }
+}
+
+function checkOver() {
+    if (S.ehp <= 0) {
+        S.over = true;
+        log('末影龙倒下了！你获得了胜利。', 'good');
+        showResult(true);
+    } else if (S.php <= 0) {
+        S.over = true;
+        log('你倒下了……', 'bad');
+        showResult(false);
+    }
+}
+
+function showResult(win) {
+    const el = document.getElementById('gameOver');
+    if (win) {
+        el.style.color = '#4CAF50';
+        el.style.textShadow = '0 0 10px #4CAF50';
+        el.innerHTML = 'VICTORY<br><span style="font-size:16px; color:#fff; text-shadow:none;">按 Q 重新开始</span>';
+    } else {
+        el.style.color = 'red';
+        el.style.textShadow = '0 0 10px red';
+        el.innerHTML = 'GAME OVER<br><span style="font-size:16px; color:#fff; text-shadow:none;">按 Q 重新开始</span>';
+    }
+    el.style.display = 'block';
+}
+
+function renderEquip() {
+    const row = document.getElementById('equipRow');
+    row.innerHTML = '';
+    for (const slot of ARMOR_SLOTS) {
+        const lvl = S.armor[slot.id];
+        const def = slot.base + lvl;
+        const span = document.createElement('span');
+        span.textContent = `${MATERIALS[lvl]}${slot.name} +${def}`;
+        row.appendChild(span);
+    }
+}
+
+function render() {
+    document.getElementById('php').textContent = S.php.toFixed(1);
+    document.getElementById('ehp').textContent = S.ehp.toFixed(1);
+    document.getElementById('energy').textContent = S.energy;
+    document.getElementById('turn').textContent = S.turn;
+    document.getElementById('crystals').textContent = S.crystals;
+    document.getElementById('defense').textContent = getDefense() + '%';
+    document.getElementById('pbar').style.width = (S.php / S.pmax * 100) + '%';
+    document.getElementById('ebar').style.width = (S.ehp / S.emax * 100) + '%';
+
+    document.getElementById('sharpness').textContent = S.sharpness === 0 ? '无' : ROMANS[S.sharpness - 1];
+
+    renderEquip();
+
+    const row = document.getElementById('crystalRow');
+    row.innerHTML = '';
+    for (let i = 0; i < S.maxCrystals; i++) {
+        const c = document.createElement('div');
+        c.className = 'crystal' + (i < S.crystals ? '' : ' dead');
+        row.appendChild(c);
+    }
+
+    document.getElementById('intentText').textContent = S.intent ? S.intent.label : '...';
+
+    const hand = document.getElementById('hand');
+    hand.innerHTML = '';
+    S.hand.forEach((card, i) => {
+        const el = document.createElement('div');
+        const isDisabled = card.used || card.cost > S.energy;
+        
+        let specialClass = '';
+        if (!isDisabled) {
+            if (card.type === 'upgrade') {
+                const mat = MATERIALS[card.level];
+                if (mat === '钻石') specialClass = 'card-diamond';
+                if (mat === '合金') specialClass = 'card-alloy';
+            } else if (card.type === 'sharpness') {
+                specialClass = 'card-sharpness';
+            } else if (card.id === 'apple') {
+                specialClass = 'card-apple';
+            }
+        }
+
+        el.className = `card ${specialClass} ${isDisabled ? 'disabled' : ''}`.trim();
+        
+        let displayDesc = card.desc;
+        if (card.type === 'attack') {
+            const finalDmg = calcDmg(card.base, card.mult).toFixed(1);
+            if (card.id === 'strike') displayDesc = `造成 ${finalDmg} 点伤害`;
+            if (card.id === 'sweep') displayDesc = `造成 ${finalDmg} 点伤害；对另外两个目标造成 50% 伤害`;
+            if (card.id === 'heavy') displayDesc = `对目标造成 ${finalDmg} 点伤害（110%）`;
+            if (card.id === 'crit') displayDesc = `对目标造成 ${finalDmg} 点伤害（120%）`;
+        }
+
+        let typeLabel = '';
+        if (card.used) {
+            typeLabel = '已使用';
+        } else {
+            typeLabel = card.type === 'attack' ? '攻击' :
+                card.type === 'bow' ? '远程' :
+                card.type === 'water' ? '反应' :
+                card.type === 'heal' ? '恢复' :
+                card.type === 'sharpness' ? '强化' : '装备';
+        }
+
+        el.innerHTML = `
+            <span class="cost">${card.cost}</span>
+            <h3>${card.name}</h3>
+            <p>${displayDesc}</p>
+            <span class="type-tag">${typeLabel}</span>
+        `;
+        el.onclick = () => playCard(i);
+        hand.appendChild(el);
+    });
+
+    document.getElementById('endTurn').disabled = S.over;
+}
+
+document.getElementById('endTurn').onclick = endTurn;
+document.getElementById('restart').onclick = newGame;
+
+document.addEventListener('keydown', e => {
+    if (S.over && e.key.toLowerCase() === 'q') {
+        newGame();
+    }
+});
+
+newGame();
+</script>
+</body>
+</html>
