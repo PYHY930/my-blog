@@ -116,7 +116,6 @@
         margin-bottom: 14px;
     }
     
-    /* 卡牌统一为 Flex 布局，固定高度 */
     .card {
         background: #1e1e1e;
         border: 2px solid #333;
@@ -128,51 +127,34 @@
         transition: border-color .15s, box-shadow .15s, opacity .15s;
         display: flex;
         flex-direction: column;
+        user-select: none;
     }
     
     .card:hover:not(.disabled) {
         box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
     }
 
-    .card.card-iron {
-        border-color: #9ca3af;
-        box-shadow: 0 0 8px rgba(156, 163, 175, 0.4);
-    }
-    .card.card-iron:hover:not(.disabled) {
-        box-shadow: 0 0 15px rgba(156, 163, 175, 0.8);
-    }
+    .card.card-iron { border-color: #9ca3af; box-shadow: 0 0 8px rgba(156, 163, 175, 0.4); }
+    .card.card-iron:hover:not(.disabled) { box-shadow: 0 0 15px rgba(156, 163, 175, 0.8); }
 
-    .card.card-diamond {
-        border-color: #00e5ff;
-        box-shadow: 0 0 8px rgba(0, 229, 255, 0.4);
-    }
-    .card.card-diamond:hover:not(.disabled) {
-        box-shadow: 0 0 15px rgba(0, 229, 255, 0.8);
-    }
+    .card.card-diamond { border-color: #00e5ff; box-shadow: 0 0 8px rgba(0, 229, 255, 0.4); }
+    .card.card-diamond:hover:not(.disabled) { box-shadow: 0 0 15px rgba(0, 229, 255, 0.8); }
 
-    .card.card-alloy {
-        border-color: #ffd700;
-        box-shadow: 0 0 8px rgba(255, 215, 0, 0.4);
-    }
-    .card.card-alloy:hover:not(.disabled) {
-        box-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
-    }
+    .card.card-alloy { border-color: #ffd700; box-shadow: 0 0 8px rgba(255, 215, 0, 0.4); }
+    .card.card-alloy:hover:not(.disabled) { box-shadow: 0 0 15px rgba(255, 215, 0, 0.8); }
 
-    .card.card-enchant {
-        border-color: #b066ff;
-        box-shadow: 0 0 8px rgba(176, 102, 255, 0.4);
-    }
-    .card.card-enchant:hover:not(.disabled) {
-        box-shadow: 0 0 15px rgba(176, 102, 255, 0.8);
-    }
+    .card.card-enchant { border-color: #b066ff; box-shadow: 0 0 8px rgba(176, 102, 255, 0.4); }
+    .card.card-enchant:hover:not(.disabled) { box-shadow: 0 0 15px rgba(176, 102, 255, 0.8); }
 
-    .card.card-apple {
-        border-color: #22c55e;
-        box-shadow: 0 0 8px rgba(34, 197, 94, 0.4);
-    }
-    .card.card-apple:hover:not(.disabled) {
-        box-shadow: 0 0 15px rgba(34, 197, 94, 0.8);
-    }
+    .card.card-protection { border-color: #b066ff; box-shadow: 0 0 8px rgba(176, 102, 255, 0.4); }
+    .card.card-protection:hover:not(.disabled) { box-shadow: 0 0 15px rgba(176, 102, 255, 0.8); }
+
+    .card.card-apple { border-color: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, 0.4); }
+    .card.card-apple:hover:not(.disabled) { box-shadow: 0 0 15px rgba(34, 197, 94, 0.8); }
+
+    /* 闪避卡专属红色 */
+    .card.card-dodge { border-color: #ff3333; box-shadow: 0 0 8px rgba(255, 51, 51, 0.4); }
+    .card.card-dodge:hover:not(.disabled) { box-shadow: 0 0 15px rgba(255, 51, 51, 0.8); }
 
     .card.disabled {
         opacity: .3;
@@ -348,12 +330,152 @@
     .float-player { color: #4CAF50; }
     .float-dragon { color: #F00000; }
 
+    /* 模态框与背包样式 */
+    .modal-overlay {
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.8);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s;
+    }
+    .modal-overlay.active {
+        opacity: 1;
+        pointer-events: auto;
+    }
+    .modal-content {
+        background: #1e1e1e;
+        border: 2px solid #555;
+        border-radius: 8px;
+        padding: 20px;
+        text-align: center;
+        max-width: 600px;
+        width: 90%;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .modal-content h2 {
+        margin-top: 0;
+        color: #eee;
+    }
+    .slots-container {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin: 20px 0;
+        flex-wrap: wrap;
+    }
+    .slot-card {
+        background: #2a2a2a;
+        border: 2px solid #444;
+        border-radius: 5px;
+        padding: 10px;
+        width: 100px;
+        cursor: pointer;
+        transition: all 0.15s;
+    }
+    .slot-card:hover:not(.slot-disabled) {
+        border-color: #eee;
+        background: #333;
+    }
+    .slot-card.slot-disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+    }
+    .slot-card h4 { margin: 0 0 5px; font-size: 14px; }
+    .slot-card p { margin: 0; font-size: 11px; color: #888; }
+    
+    .backpack-btn {
+        background: #1e1e1e;
+        color: #fff;
+        border: 2px solid #555;
+        border-radius: 5px;
+        padding: 10px;
+        font-family: monospace;
+        font-size: 14px;
+        cursor: pointer;
+        width: 100%;
+        box-sizing: border-box;
+        transition: all 0.2s;
+        text-align: center;
+        margin-top: -5px;
+    }
+    .backpack-btn:hover {
+        border-color: #00e5ff;
+        color: #00e5ff;
+    }
+    
+    .backpack-list {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin-top: 15px;
+        max-height: 250px;
+        overflow-y: auto;
+        padding-bottom: 15px;
+    }
+    .backpack-item {
+        background: #333;
+        border: 2px solid #444;
+        border-radius: 4px;
+        padding: 8px 12px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all 0.15s;
+    }
+    .backpack-item:hover {
+        background: #444;
+    }
+    
+    /* 多选状态下的高亮：金色 */
+    .backpack-item.selected {
+        border-color: #ffd700 !important;
+        background: #3a3010 !important;
+        color: #ffd700 !important;
+        box-shadow: 0 0 8px rgba(255, 215, 0, 0.5) !important;
+    }
+    
+    /* 背包底部操作栏 */
+    .backpack-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 15px;
+    }
+    .backpack-footer button {
+        padding: 8px 16px;
+        font-size: 14px;
+    }
+    .btn-multiselect {
+        background: #333;
+        color: #fff;
+    }
+    .btn-multiselect.active {
+        background: #4CAF50;
+        color: #000;
+        border-color: #4CAF50;
+    }
+    .btn-confirm {
+        background: #b066ff;
+        color: #fff;
+        border-color: #b066ff;
+    }
+    .btn-confirm:hover {
+        background: #9050dd;
+        border-color: #9050dd;
+    }
+
     @media (max-width: 720px) {
         .game-container { flex-direction: column; align-items: stretch; }
         .battle-area { width: 100%; }
         .info { width: 100%; flex-direction: row; flex-wrap: wrap; }
         .info .panel { flex: 1; min-width: 90px; }
         .info .controls { flex-basis: 100%; }
+        .backpack-btn { flex-basis: 100%; margin-top: 0; }
     }
 </style>
 </head>
@@ -409,9 +531,42 @@
         </div>
         <div class="panel controls">
             <strong>操作说明：</strong><br>
-            点击卡牌使用<br>
+            单击卡牌：使用<br>
+            <span style="color:#ffd700">Ctrl+单击：存入背包</span><br>
+            <span style="font-size:10px;color:#777;">(仅基础/金苹果/保护可存)</span><br>
             装备卡升级护甲/武器<br>
             Q 重新开始
+        </div>
+        <button class="backpack-btn" id="backpackBtn">🎒 背包 (0)</button>
+    </div>
+</div>
+
+<!-- 保护附魔弹窗 -->
+<div class="modal-overlay" id="protectionModal">
+    <div class="modal-content">
+        <h2 id="modalTitle">选择要附魔的装备</h2>
+        <p style="color: #aaa; font-size: 13px;">点击空槽位或低于当前等级的槽位进行附魔。点击背包存入。</p>
+        <div class="slots-container" id="slotsContainer">
+            <!-- 槽位由 JS 动态生成 -->
+        </div>
+        <button id="closeModalBtn" style="margin-top:10px;">取消</button>
+    </div>
+</div>
+
+<!-- 背包弹窗 -->
+<div class="modal-overlay" id="backpackModal">
+    <div class="modal-content">
+        <h2>背包</h2>
+        <p style="color: #aaa; font-size: 13px;">点击附魔卡或基础卡进行使用。</p>
+        <div class="backpack-list" id="backpackList">
+            <!-- 列表由 JS 动态生成 -->
+        </div>
+        
+        <!-- 背包底部操作栏 -->
+        <div class="backpack-footer">
+            <button id="multiselectBtn" class="btn-multiselect">多选</button>
+            <button id="confirmBatchBtn" class="btn-confirm" style="display: none;">确认使用</button>
+            <button id="closeBackpackBtn">关闭</button>
         </div>
     </div>
 </div>
@@ -438,10 +593,13 @@ const CARD_POOL = [
     { id:'bow',    name:'弓',   cost:1, type:'bow',    value:5, desc:'' },
     { id:'water',  name:'落地水', cost:0, type:'water',         desc:'抵消下一次击飞' },
     { id:'apple',  name:'金苹果', cost:1, type:'heal',   value:6, desc:'回复 6.0 点生命' },
+    { id:'dodge',  name:'闪避', cost:1, type:'skill',          desc:'躲开龙息，免受伤害。但本回合无法再使用其他卡。' }
 ];
 
 const CRYSTAL_HEAL = 2;
 let S;
+let isMultiSelect = false;
+let selectedIndices = [];
 
 function showFloatText(target, text) {
     const container = target === 'player' ? document.getElementById('playerFighter') : document.getElementById('dragonFighter');
@@ -460,20 +618,27 @@ function newGame() {
         php: 30.0, pmax: 30.0,
         ehp: 300.0, emax: 300.0,
         crystals: 8, maxCrystals: 8,
-        energy: 5, maxEnergy: 5,
+        energy: 0,
+        maxEnergy: 5,
         turn: 1,
         hand: [],
         sharpness: 0,
         power: 0,
+        protection: { helmet:0, chest:0, legs:0, boots:0 },
+        backpack: [],
         water: false,
         charging: false,
         intent: null,
         over: false,
         armor: { helmet:0, chest:0, legs:0, boots:0 },
         weapon: 0,
+        acted: false,
+        dodged: false
     };
     document.getElementById('log').innerHTML = '';
     document.getElementById('gameOver').style.display = 'none';
+    closeModal();
+    closeBackpack();
     log('战斗开始。你拿着木剑（伤害 3.0），穿上了皮革套装，总防御 7%。', 'info');
     S.intent = pickIntent();
     startPlayerTurn();
@@ -482,7 +647,7 @@ function newGame() {
 function getDefense() {
     let sum = 0;
     for (const slot of ARMOR_SLOTS) {
-        sum += slot.base + S.armor[slot.id];
+        sum += slot.base + S.armor[slot.id] + S.protection[slot.id];
     }
     return sum;
 }
@@ -563,6 +728,24 @@ function getPowerCard() {
     return null;
 }
 
+function getProtectionCard() {
+    let lvl = 1;
+    let r = Math.random();
+    if (r < 0.6) lvl = 1;
+    else if (r < 0.85) lvl = 2;
+    else if (r < 0.95) lvl = 3;
+    else lvl = 4;
+    
+    return {
+        id: 'protection',
+        name: `保护${ROMANS[lvl - 1]}`,
+        cost: 2,
+        type: 'protection',
+        level: lvl,
+        desc: `为一件防具附加保护${ROMANS[lvl - 1]}，每级+1%防御`
+    };
+}
+
 function drawHand() {
     const hand = [];
     const counts = {};
@@ -576,8 +759,8 @@ function drawHand() {
     let pEquip = 0.15 - maxLvl * 0.01;
     if (availableUpgrades.length === 0) pEquip = 0;
     
-    const pEnchant = 0.10;
-    const pBase = 1 - pEquip - pEnchant;
+    const pBase = 0.70 + (0.15 - pEquip); 
+    const pEnchant = 0.15;
     
     let guard = 0;
     while (hand.length < 8 && guard < 1000) {
@@ -597,12 +780,24 @@ function drawHand() {
         if (type === 'base') {
             const availableBase = CARD_POOL.filter(c => {
                 if (c.id === 'water' && hasWater) return false;
-                if (c.id !== 'water' && (counts[c.id] || 0) >= 2) return false;
+                // 一回合最多生成一张闪避
+                if (c.id === 'dodge' && (counts['dodge'] || 0) >= 1) return false;
+                // 其他卡最多 2 张
+                if (c.id !== 'water' && c.id !== 'dodge' && (counts[c.id] || 0) >= 2) return false;
                 return true;
             });
             
             if (availableBase.length > 0) {
-                const card = availableBase[Math.floor(Math.random() * availableBase.length)];
+                let card = availableBase[Math.floor(Math.random() * availableBase.length)];
+                
+                // 大幅降低闪避概率 (抽到闪避时，80% 概率强制重抽其他基础卡)
+                if (card.id === 'dodge' && Math.random() < 0.8) {
+                    const nonDodgeBase = availableBase.filter(c => c.id !== 'dodge');
+                    if (nonDodgeBase.length > 0) {
+                        card = nonDodgeBase[Math.floor(Math.random() * nonDodgeBase.length)];
+                    }
+                }
+
                 if (card.id === 'water') hasWater = true;
                 hand.push({ ...card, used: false });
                 counts[card.id] = (counts[card.id] || 0) + 1;
@@ -615,15 +810,21 @@ function drawHand() {
             hand.push({ ...card, used: false });
             equipCount++;
         } else if (type === 'enchant') {
-            let enchants = [];
-            const sharp = getSharpnessCard();
-            const power = getPowerCard();
-            if (sharp) enchants.push(sharp);
-            if (power) enchants.push(power);
+            if (hasEnchant) continue;
             
-            if (enchants.length > 0 && !hasEnchant) {
-                const card = enchants[Math.floor(Math.random() * enchants.length)];
-                hand.push({ ...card, used: false });
+            const enchRoll = Math.random();
+            let enchCard = null;
+            
+            if (enchRoll < 0.33) {
+                enchCard = getSharpnessCard();
+            } else if (enchRoll < 0.66) {
+                enchCard = getPowerCard();
+            } else {
+                enchCard = getProtectionCard();
+            }
+            
+            if (enchCard) {
+                hand.push({ ...enchCard, used: false });
                 hasEnchant = true;
             }
         }
@@ -633,8 +834,10 @@ function drawHand() {
 }
 
 function startPlayerTurn() {
-    S.energy = S.maxEnergy;
+    S.energy += S.maxEnergy; 
     S.water = false;
+    S.acted = false;
+    S.dodged = false;
     S.hand = drawHand();
     render();
 }
@@ -684,22 +887,11 @@ function calcBowDmg() {
     return Number(dmg.toFixed(1));
 }
 
-function playCard(index) {
-    if (S.over) return;
-    const card = S.hand[index];
-    if (!card || card.used || card.cost > S.energy) return;
-    
-    if (card.type === 'bow' && S.crystals === 0 && S.intent && S.intent.type === 'land') {
-        return;
-    }
-    
-    S.energy -= card.cost;
-
+function executeBaseCard(card) {
     if (card.type === 'attack') {
         let dmg = calcSwordDmg(card.mult);
         S.ehp = Number(Math.max(0, S.ehp - dmg).toFixed(1));
         showFloatText('dragon', `-${dmg.toFixed(1)}`);
-        
         let flyMsg = (S.intent && S.intent.type === 'fly') ? '（飞翔减伤）' : '';
         log(`你使用【${card.name}】，造成 ${dmg} 点伤害。` + flyMsg, 'good');
     } else if (card.type === 'bow') {
@@ -710,7 +902,6 @@ function playCard(index) {
             let dmg = calcBowDmg();
             S.ehp = Number(Math.max(0, S.ehp - dmg).toFixed(1));
             showFloatText('dragon', `-${dmg.toFixed(1)}`);
-            
             let flyMsg = (S.intent && S.intent.type === 'fly') ? '（飞翔增伤）' : '';
             log(`你使用【${card.name}】，对末影龙造成 ${dmg} 点伤害。` + flyMsg, 'good');
         }
@@ -721,12 +912,46 @@ function playCard(index) {
         const before = S.php;
         S.php = Number(Math.min(S.pmax, S.php + card.value).toFixed(1));
         const healAmt = Number((S.php - before).toFixed(1));
-        
-        if (healAmt > 0) {
-            showFloatText('player', `+${healAmt.toFixed(1)}`);
+        if (healAmt > 0) showFloatText('player', `+${healAmt.toFixed(1)}`);
+        log(`你使用【${card.name}】，回复 ${card.value.toFixed(1)} 点生命。`, 'good');
+    }
+}
+
+function playCard(index) {
+    if (S.over) return;
+    const card = S.hand[index];
+    if (!card || card.used || card.cost > S.energy) return;
+
+    // 闪避专属逻辑
+    if (card.type === 'skill') {
+        if (S.intent.type !== 'breath') return; // 只有龙息能用
+        if (S.acted) {
+            log('已经使用过其他卡牌，本回合无法使用闪避。', 'bad');
+            return;
         }
         
-        log(`你使用【${card.name}】，回复 ${card.value.toFixed(1)} 点生命。`, 'good');
+        S.energy -= card.cost;
+        S.acted = true;
+        S.dodged = true;
+        card.used = true;
+        log(`你使用了【${card.name}】，准备躲开接下来的龙息。本回合无法再使用其他卡牌。`, 'info');
+        checkOver();
+        render();
+        return;
+    }
+
+    // 如果已经闪避，不能再用其他牌
+    if (S.dodged) return;
+
+    if (card.type === 'bow' && S.crystals === 0 && S.intent && S.intent.type === 'land') {
+        return;
+    }
+    
+    S.energy -= card.cost;
+    S.acted = true;
+
+    if (card.type === 'attack' || card.type === 'bow' || card.type === 'water' || card.type === 'heal') {
+        executeBaseCard(card);
     } else if (card.type === 'sharpness') {
         S.sharpness += 1;
         log(`你使用了【${card.name}】，剑伤害加成提升至 ${ENCHANT_BONUS[S.sharpness]}%。`, 'info');
@@ -743,10 +968,34 @@ function playCard(index) {
             const def = slot.base + card.level;
             log(`你换上了【${card.name}】，${slot.name}防御提升至 ${def}，总防御 ${getDefense()}%。`, 'info');
         }
+    } else if (card.type === 'protection') {
+        openProtectionModal(card.level, card);
     }
 
     card.used = true;
 
+    checkOver();
+    render();
+}
+
+function buyCard(index) {
+    if (S.over) return;
+    if (S.dodged) return;
+    
+    const card = S.hand[index];
+    if (!card || card.used || card.cost > S.energy) return;
+
+    if (!['attack', 'bow', 'water', 'heal', 'protection'].includes(card.type)) {
+        log(`【${card.name}】属于特殊卡牌，无法存入背包。`, 'bad');
+        return;
+    }
+
+    S.energy -= card.cost;
+    card.used = true;
+    S.acted = true;
+    S.backpack.push({ type: 'card', card: { ...card } });
+    log(`你花费 ${card.cost} 能量，将【${card.name}】存入了背包。`, 'info');
+    
     checkOver();
     render();
 }
@@ -757,9 +1006,13 @@ function endTurn() {
 
     if (S.intent) {
         if (S.intent.type === 'breath') {
-            const dmg = S.intent.damage;
-            const { reduced, saved } = dealDamage(dmg);
-            log(`末影龙喷出龙息，造成 ${dmg.toFixed(1)} 点伤害，防御减免 ${saved.toFixed(1)} 点，你受到 ${reduced.toFixed(1)} 点伤害。`, 'bad');
+            if (S.dodged) {
+                log(`你使用闪避完美躲开了龙息，没有受到任何伤害！`, 'good');
+            } else {
+                const dmg = S.intent.damage;
+                const { reduced, saved } = dealDamage(dmg);
+                log(`末影龙喷出龙息，造成 ${dmg.toFixed(1)} 点伤害，防御减免 ${saved.toFixed(1)} 点，你受到 ${reduced.toFixed(1)} 点伤害。`, 'bad');
+            }
         } else if (S.intent.type === 'knockback') {
             const baseDmg = 3.0;
             const baseResult = dealDamage(baseDmg);
@@ -771,7 +1024,7 @@ function endTurn() {
                     log(`你用落地水稳稳落地，免疫了 ${fallDmg.toFixed(1)} 点摔落伤害！`, 'good');
                 } else {
                     const fallResult = dealDamage(fallDmg);
-                    log(`你没有落地水，从高处摔下，受到 ${fallResult.reduced.toFixed(1)} 点摔落伤害！`, 'bad');
+                    log(`你没有落地水，从高处摔下，受到 ${fallResult.reduced.toFixed(1)} 点伤害！`, 'bad');
                 }
             }
         } else if (S.intent.type === 'fly') {
@@ -825,7 +1078,285 @@ function showResult(win) {
     el.style.display = 'block';
 }
 
-// 根据材质获取对应的颜色与发光样式
+/* 附魔弹窗逻辑 */
+function openProtectionModal(level, cardRef) {
+    document.getElementById('modalTitle').textContent = `使用 保护${ROMANS[level-1]}`;
+    const container = document.getElementById('slotsContainer');
+    container.innerHTML = '';
+    
+    for (const slot of ARMOR_SLOTS) {
+        const curLv = S.protection[slot.id];
+        let isDisabled = false;
+        let desc = `当前: ${curLv === 0 ? '无' : '保护'+ROMANS[curLv-1]}`;
+        
+        if (curLv === 4 || curLv > level) {
+            isDisabled = true;
+        }
+        
+        const div = document.createElement('div');
+        div.className = 'slot-card' + (isDisabled ? ' slot-disabled' : '');
+        div.innerHTML = `
+            <h4>${slot.name}</h4>
+            <p style="color:#ff79c6; margin: 0 0 6px 0;">${desc}</p>
+            <p style="color:#eee; margin: 0; font-weight:bold;">${isDisabled ? '无法使用' : '点击附魔'}</p>
+        `;
+        
+        if (!isDisabled) {
+            div.onclick = () => {
+                applyProtection(slot.id, level);
+                closeModal();
+                render();
+            };
+        }
+        container.appendChild(div);
+    }
+    
+    const bagDiv = document.createElement('div');
+    if (cardRef) {
+        bagDiv.className = 'slot-card';
+        bagDiv.style.borderColor = '#b89e14';
+        bagDiv.innerHTML = `
+            <h4>背包</h4>
+            <p style="color:#888;">存入背包</p>
+            <p style="color:#b89e14; margin-top:4px; font-weight:bold;">点击存入</p>
+        `;
+        bagDiv.onclick = () => {
+            S.backpack.push({ type: 'protection', level: level });
+            log(`将 保护${ROMANS[level-1]} 存入了背包。`, 'info');
+            closeModal();
+            render();
+        };
+        container.appendChild(bagDiv);
+    }
+
+    document.getElementById('protectionModal').classList.add('active');
+}
+
+function applyProtection(slotId, level) {
+    const curLv = S.protection[slotId];
+    const slotName = ARMOR_SLOTS.find(s => s.id === slotId).name;
+    
+    if (curLv === 0) {
+        S.protection[slotId] = level;
+        log(`为 ${slotName} 附魔了 保护${ROMANS[level-1]}。`, 'good');
+    } else if (curLv === level) {
+        S.protection[slotId] = level + 1;
+        log(`${slotName} 的保护附魔合成为 保护${ROMANS[level]}！`, 'good');
+    } else if (curLv < level) {
+        S.protection[slotId] = level;
+        log(`${slotName} 的保护附魔升级为 保护${ROMANS[level-1]}。`, 'good');
+    }
+}
+
+function closeModal() {
+    document.getElementById('protectionModal').classList.remove('active');
+}
+document.getElementById('closeModalBtn').onclick = closeModal;
+
+/* 背包逻辑 */
+function openBackpack() {
+    if (S.over) return;
+    if (S.dodged) {
+        log('你已使用闪避，本回合无法再使用背包。', 'bad');
+        return;
+    }
+    isMultiSelect = false;
+    selectedIndices = [];
+    updateBackpackUI();
+    document.getElementById('backpackModal').classList.add('active');
+}
+
+function getBackpackItemWeight(item) {
+    if (item.type === 'protection') return 2; // 附魔
+    const c = item.card;
+    if (c.type === 'sharpness' || c.type === 'power') return 2; // 附魔
+    if (c.id === 'apple') return 1; // 绿色
+    if (c.type === 'upgrade') return 3; // 装备
+    return 0; // 灰色（基础卡、弓、落地水、闪避）
+}
+
+function updateBackpackUI() {
+    const list = document.getElementById('backpackList');
+    list.innerHTML = '';
+    
+    if (S.backpack.length === 0) {
+        list.innerHTML = '<p style="color:#888; width: 100%;">背包是空的</p>';
+    } else {
+        const sortedBag = S.backpack.map((item, i) => ({ item, originalIndex: i }));
+        sortedBag.sort((a, b) => getBackpackItemWeight(a.item) - getBackpackItemWeight(b.item));
+
+        sortedBag.forEach(({ item, originalIndex }) => {
+            const div = document.createElement('div');
+            div.className = 'backpack-item';
+            
+            let bColor = '#444';
+            let tColor = '#fff';
+            let bShadow = 'none';
+
+            if (item.type === 'protection') {
+                div.textContent = `保护${ROMANS[item.level-1]}`;
+                bColor = '#b066ff';
+                tColor = '#b066ff';
+                bShadow = '0 0 5px rgba(176, 102, 255, 0.5)';
+            } else if (item.type === 'card') {
+                const c = item.card;
+                div.textContent = c.name;
+                
+                if (c.type === 'upgrade') {
+                    let mat = c.slot === 'weapon' ? WEAPONS[c.level] : MATERIALS[c.level];
+                    if (mat === '铁质' || mat === '铁剑') { bColor = '#9ca3af'; tColor = '#9ca3af'; bShadow = '0 0 5px rgba(156, 163, 175, 0.5)'; }
+                    if (mat === '钻石' || mat === '钻剑') { bColor = '#00e5ff'; tColor = '#00e5ff'; bShadow = '0 0 5px rgba(0, 229, 255, 0.5)'; }
+                    if (mat === '合金' || mat === '合金剑') { bColor = '#ffd700'; tColor = '#ffd700'; bShadow = '0 0 5px rgba(255, 215, 0, 0.5)'; }
+                } else if (c.type === 'sharpness' || c.type === 'power') {
+                    bColor = '#b066ff'; tColor = '#b066ff'; bShadow = '0 0 5px rgba(176, 102, 255, 0.5)';
+                } else if (c.id === 'apple') {
+                    bColor = '#22c55e'; tColor = '#22c55e'; bShadow = '0 0 5px rgba(34, 197, 94, 0.5)';
+                } else if (c.id === 'dodge') {
+                    bColor = '#ff3333'; tColor = '#ff3333'; bShadow = '0 0 5px rgba(255, 51, 51, 0.5)';
+                }
+            }
+            
+            if (isMultiSelect && selectedIndices.includes(originalIndex)) {
+                div.classList.add('selected');
+            }
+            
+            div.style.borderColor = bColor;
+            div.style.color = tColor;
+            div.style.boxShadow = bShadow;
+            
+            if (isMultiSelect) {
+                div.onclick = () => {
+                    if (selectedIndices.includes(originalIndex)) {
+                        selectedIndices = selectedIndices.filter(i => i !== originalIndex);
+                    } else {
+                        selectedIndices.push(originalIndex);
+                    }
+                    updateBackpackUI();
+                };
+            } else {
+                div.onclick = () => {
+                    closeBackpack();
+                    S.backpack.splice(originalIndex, 1);
+                    if (item.type === 'protection') {
+                        openProtectionModal(item.level, null);
+                    } else {
+                        executeBaseCard(item.card);
+                        S.acted = true; // 记录行动
+                        checkOver();
+                        render();
+                    }
+                };
+            }
+            
+            list.appendChild(div);
+        });
+    }
+    
+    const multiselectBtn = document.getElementById('multiselectBtn');
+    const confirmBatchBtn = document.getElementById('confirmBatchBtn');
+    
+    if (isMultiSelect) {
+        multiselectBtn.textContent = '取消多选';
+        multiselectBtn.classList.add('active');
+        confirmBatchBtn.style.display = 'block';
+        confirmBatchBtn.textContent = `确认操作 (${selectedIndices.length})`;
+        confirmBatchBtn.disabled = selectedIndices.length === 0;
+    } else {
+        multiselectBtn.textContent = '多选';
+        multiselectBtn.classList.remove('active');
+        confirmBatchBtn.style.display = 'none';
+    }
+}
+
+document.getElementById('multiselectBtn').onclick = () => {
+    isMultiSelect = !isMultiSelect;
+    selectedIndices = [];
+    updateBackpackUI();
+};
+
+document.getElementById('confirmBatchBtn').onclick = () => {
+    if (selectedIndices.length === 0) return;
+    
+    let baseIndices = [];
+    let protectCards = [];
+    
+    selectedIndices.forEach(idx => {
+        const item = S.backpack[idx];
+        if (item.type === 'card') {
+            baseIndices.push(idx);
+        } else if (item.type === 'protection') {
+            protectCards.push({ index: idx, level: item.level });
+        }
+    });
+    
+    if (baseIndices.length > 0) {
+        baseIndices.sort((a,b) => b - a);
+        for (let i = 0; i < baseIndices.length; i++) {
+            const idx = baseIndices[i];
+            const item = S.backpack[idx];
+            if (item.type === 'card') {
+                executeBaseCard(item.card);
+                S.backpack.splice(idx, 1);
+                if (S.over) break; 
+            }
+        }
+    }
+    
+    if (!S.over && protectCards.length > 0) {
+        const protectIndices = protectCards.map(p => p.index).sort((a,b) => b - a);
+        protectIndices.forEach(idx => S.backpack.splice(idx, 1));
+        
+        let levelCounts = {1:0, 2:0, 3:0, 4:0};
+        protectCards.forEach(p => {
+            levelCounts[p.level]++;
+        });
+        
+        for (let lvl = 1; lvl <= 3; lvl++) {
+            let count = levelCounts[lvl];
+            let pairs = Math.floor(count / 2);
+            let remainder = count % 2;
+            levelCounts[lvl + 1] += pairs;
+            
+            if (pairs > 0) {
+                log(`成功将 ${pairs*2} 张保护${ROMANS[lvl-1]} 合成为 ${pairs} 张保护${ROMANS[lvl]}！`, 'good');
+            }
+            
+            for (let i = 0; i < remainder; i++) {
+                S.backpack.push({ type: 'protection', level: lvl });
+            }
+        }
+        
+        let remain4 = levelCounts[4];
+        for (let i = 0; i < remain4; i++) {
+            S.backpack.push({ type: 'protection', level: 4 });
+        }
+    }
+    
+    isMultiSelect = false;
+    selectedIndices = [];
+    
+    if (baseIndices.length > 0) {
+        S.acted = true; // 在背包使用了卡牌，记录行动
+    }
+
+    checkOver();
+    render();
+    
+    if (baseIndices.length > 0) {
+        closeBackpack();
+    } else {
+        updateBackpackUI();
+    }
+};
+
+function closeBackpack() {
+    document.getElementById('backpackModal').classList.remove('active');
+}
+
+document.getElementById('backpackBtn').onclick = openBackpack;
+document.getElementById('closeBackpackBtn').onclick = closeBackpack;
+
+/* 渲染界面 */
 function applyMatStyle(el, matName) {
     let color = '#888';
     let shadow = 'none';
@@ -854,18 +1385,20 @@ function renderEquip() {
     const row = document.getElementById('equipRow');
     row.innerHTML = '';
     
-    // 渲染武器
     const wSpan = document.createElement('span');
     wSpan.textContent = `${WEAPONS[S.weapon]} +${WEAPON_DMG[S.weapon]}`;
     applyMatStyle(wSpan, WEAPONS[S.weapon]);
     row.appendChild(wSpan);
     
-    // 渲染防具
     for (const slot of ARMOR_SLOTS) {
         const lvl = S.armor[slot.id];
-        const def = slot.base + lvl;
+        const prot = S.protection[slot.id];
+        const def = slot.base + lvl + prot;
         const span = document.createElement('span');
         span.textContent = `${MATERIALS[lvl]}${slot.name} +${def}`;
+        if (prot > 0) {
+            span.textContent += ` [保${prot}]`;
+        }
         applyMatStyle(span, MATERIALS[lvl]);
         row.appendChild(span);
     }
@@ -885,6 +1418,7 @@ function render() {
     document.getElementById('power').textContent = S.power === 0 ? '无' : ROMANS[S.power - 1];
 
     renderEquip();
+    document.getElementById('backpackBtn').textContent = `🎒 背包 (${S.backpack.length})`;
 
     const row = document.getElementById('crystalRow');
     row.innerHTML = '';
@@ -905,26 +1439,39 @@ function render() {
     S.hand.forEach((card, i) => {
         const el = document.createElement('div');
         
+        // 闪避的特殊禁用判断
+        let isDodgeDisabled = false;
+        if (card.type === 'skill') {
+            if (S.intent.type !== 'breath' || S.acted || S.dodged) {
+                isDodgeDisabled = true;
+            }
+        } else {
+            if (S.dodged) {
+                isDodgeDisabled = true; // 闪避后其他所有牌变暗
+            }
+        }
+
         const isBowDisabled = (card.type === 'bow' && S.crystals === 0 && S.intent && S.intent.type === 'land');
-        const isDisabled = card.used || card.cost > S.energy || isBowDisabled;
+        const isDisabled = card.used || card.cost > S.energy || isBowDisabled || isDodgeDisabled;
         
         let specialClass = '';
         if (!isDisabled) {
             if (card.type === 'upgrade') {
                 let mat = '';
-                if (card.slot === 'weapon') {
-                    mat = WEAPONS[card.level];
-                } else {
-                    mat = MATERIALS[card.level];
-                }
+                if (card.slot === 'weapon') mat = WEAPONS[card.level];
+                else mat = MATERIALS[card.level];
                 
                 if (mat === '铁质' || mat === '铁剑') specialClass = 'card-iron';
                 if (mat === '钻石' || mat === '钻剑') specialClass = 'card-diamond';
                 if (mat === '合金' || mat === '合金剑') specialClass = 'card-alloy';
             } else if (card.type === 'sharpness' || card.type === 'power') {
                 specialClass = 'card-enchant';
+            } else if (card.type === 'protection') {
+                specialClass = 'card-protection';
             } else if (card.id === 'apple') {
                 specialClass = 'card-apple';
+            } else if (card.type === 'skill') {
+                specialClass = 'card-dodge';
             }
         }
 
@@ -953,6 +1500,8 @@ function render() {
         } else {
             if (card.type === 'sharpness') typeLabel = '强化 ⚔️';
             else if (card.type === 'power') typeLabel = '强化 🏹';
+            else if (card.type === 'protection') typeLabel = '强化 🛡️';
+            else if (card.type === 'skill') typeLabel = '技能';
             else {
                 typeLabel = card.type === 'attack' ? '攻击' :
                     card.type === 'bow' ? '远程' :
@@ -967,7 +1516,18 @@ function render() {
             <p>${displayDesc}</p>
             <span class="type-tag">${typeLabel}</span>
         `;
-        el.onclick = () => playCard(i);
+        
+        el.onclick = (e) => {
+            if (!isDisabled) {
+                if (e.ctrlKey || e.metaKey) {
+                    e.preventDefault();
+                    buyCard(i);
+                } else {
+                    playCard(i);
+                }
+            }
+        };
+        
         hand.appendChild(el);
     });
 
