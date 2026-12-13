@@ -493,7 +493,7 @@
                 <div class="equip" id="equipRow"></div>
             </div>
             <div class="fighter" id="dragonFighter">
-                <h2>末影龙 <span class="num dragon" id="ehp">300.0</span></h2>
+                <h2>末影龙 <span id="phaseTag" style="display:none; color:#ff3333; font-weight:bold; font-size:12px;">[二阶段]</span> <span class="num dragon" id="ehp">300.0</span></h2>
                 <div class="bar dragon"><i id="ebar" style="width:100%"></i></div>
                 <div class="small">水晶 <b id="crystals">8</b>/8</div>
                 <div class="crystals" id="crystalRow"></div>
@@ -533,7 +533,7 @@
             <strong>操作说明：</strong><br>
             单击卡牌：使用<br>
             <span style="color:#ffd700">Ctrl+单击：存入背包</span><br>
-            <span style="font-size:10px;color:#777;">(仅基础/金苹果/保护可存)</span><br>
+            <span style="font-size:10px;color:#777;">(基础卡上限5张)</span><br>
             装备卡升级护甲/武器<br>
             Q 重新开始
         </div>
@@ -600,6 +600,14 @@ const CRYSTAL_HEAL = 2;
 let S;
 let isMultiSelect = false;
 let selectedIndices = [];
+
+function isBaseCardType(type) {
+    return ['attack', 'bow', 'water', 'skill'].includes(type);
+}
+
+function getBaseCardCount() {
+    return S.backpack.filter(item => item.type === 'card' && isBaseCardType(item.card.type)).length;
+}
 
 function showFloatText(target, text) {
     const container = target === 'player' ? document.getElementById('playerFighter') : document.getElementById('dragonFighter');
@@ -780,9 +788,7 @@ function drawHand() {
         if (type === 'base') {
             const availableBase = CARD_POOL.filter(c => {
                 if (c.id === 'water' && hasWater) return false;
-                // 一回合最多生成一张闪避
                 if (c.id === 'dodge' && (counts['dodge'] || 0) >= 1) return false;
-                // 其他卡最多 2 张
                 if (c.id !== 'water' && c.id !== 'dodge' && (counts[c.id] || 0) >= 2) return false;
                 return true;
             });
@@ -790,7 +796,6 @@ function drawHand() {
             if (availableBase.length > 0) {
                 let card = availableBase[Math.floor(Math.random() * availableBase.length)];
                 
-                // 大幅降低闪避概率 (抽到闪避时，80% 概率强制重抽其他基础卡)
                 if (card.id === 'dodge' && Math.random() < 0.8) {
                     const nonDodgeBase = availableBase.filter(c => c.id !== 'dodge');
                     if (nonDodgeBase.length > 0) {
@@ -850,7 +855,13 @@ function pickIntent() {
     const r = Math.random();
     if (r < 0.4)  return { type:'breath', damage:8.0,  label:'龙息' };
     if (r < 0.65) return { type:'knockback', damage:14.0, label:'击飞' };
-    if (r < 0.85) return { type:'fly', label:'飞翔（剑-60%，弓+10%）' };
+    if (r < 0.85) {
+        // 飞翔意图，二阶段血线调整至 150
+        if (S.ehp <= 150 && Math.random() < 0.4) {
+            return { type:'fly', damage: 8.0, isPhase2Breath: true, label:'飞翔+龙息（二阶段）' };
+        }
+        return { type:'fly', label:'飞翔（剑-60%，弓+10%）' };
+    }
     S.charging = true;
     return { type:'land', label:'落到柱子（下回合龙息增强）' };
 }
@@ -924,7 +935,8 @@ function playCard(index) {
 
     // 闪避专属逻辑
     if (card.type === 'skill') {
-        if (S.intent.type !== 'breath') return; // 只有龙息能用
+        const isBreathIntent = S.intent.type === 'breath' || (S.intent.type === 'fly' && S.intent.isPhase2Breath);
+        if (!isBreathIntent) return; 
         if (S.acted) {
             log('已经使用过其他卡牌，本回合无法使用闪避。', 'bad');
             return;
@@ -985,9 +997,18 @@ function buyCard(index) {
     const card = S.hand[index];
     if (!card || card.used || card.cost > S.energy) return;
 
-    if (!['attack', 'bow', 'water', 'heal', 'protection'].includes(card.type)) {
+    // 拦截：附魔卡不能直接从这里存入（必须走弹窗流程）
+    if (!['attack', 'bow', 'water', 'heal'].includes(card.type)) {
         log(`【${card.name}】属于特殊卡牌，无法存入背包。`, 'bad');
         return;
+    }
+
+    // 检查基础卡上限
+    if (isBaseCardType(card.type)) {
+        if (getBaseCardCount() >= 5) {
+            log(`背包中的基础卡已达上限 (5张)，无法继续存入。`, 'bad');
+            return;
+        }
     }
 
     S.energy -= card.cost;
@@ -1029,6 +1050,15 @@ function endTurn() {
             }
         } else if (S.intent.type === 'fly') {
             log(`末影龙在天空中飞翔，你难以用剑命中。`, 'info');
+            if (S.intent.isPhase2Breath) {
+                if (S.dodged) {
+                    log(`末影龙在飞翔中喷出龙息，但你用闪避完美躲开了！`, 'good');
+                } else {
+                    const dmg = S.intent.damage;
+                    const { reduced, saved } = dealDamage(dmg);
+                    log(`末影龙在飞翔中突然喷出龙息！造成 ${dmg.toFixed(1)} 点伤害，防御减免 ${saved.toFixed(1)} 点，你受到 ${reduced.toFixed(1)} 点伤害。`, 'bad');
+                }
+            }
         } else if (S.intent.type === 'land') {
             log(`末影龙落到了柱子上，暂时没有攻击。下回合龙息会更强。`, 'info');
         }
@@ -1407,6 +1437,14 @@ function renderEquip() {
 function render() {
     document.getElementById('php').textContent = S.php.toFixed(1);
     document.getElementById('ehp').textContent = S.ehp.toFixed(1);
+    
+    // 二阶段标识（阈值 150）
+    if (S.ehp <= 150) {
+        document.getElementById('phaseTag').style.display = 'inline';
+    } else {
+        document.getElementById('phaseTag').style.display = 'none';
+    }
+
     document.getElementById('energy').textContent = S.energy;
     document.getElementById('turn').textContent = S.turn;
     document.getElementById('crystals').textContent = S.crystals;
@@ -1442,7 +1480,8 @@ function render() {
         // 闪避的特殊禁用判断
         let isDodgeDisabled = false;
         if (card.type === 'skill') {
-            if (S.intent.type !== 'breath' || S.acted || S.dodged) {
+            const isBreathIntent = S.intent.type === 'breath' || (S.intent.type === 'fly' && S.intent.isPhase2Breath);
+            if (!isBreathIntent || S.acted || S.dodged) {
                 isDodgeDisabled = true;
             }
         } else {
