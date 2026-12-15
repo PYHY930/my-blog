@@ -6,6 +6,7 @@
   <title>转盘 · -phX-</title>
   <style>
     :root {
+      color-scheme: dark;
       --bg: #18181b;
       --card: #242427;
       --card-inner: #1c1c20;
@@ -210,7 +211,9 @@
       gap: 8px;
       align-items: center;
     }
-    .wheel-row input {
+    .wheel-row input,
+    .wheel-template-row input,
+    .wheel-template-row select {
       width: 100%;
       padding: 9px 11px;
       border: 1px solid var(--border);
@@ -220,8 +223,11 @@
       font-size: 14px;
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
-    .wheel-row input::placeholder { color: #6b7280; }
-    .wheel-row input:focus {
+    .wheel-row input::placeholder,
+    .wheel-template-row input::placeholder { color: #6b7280; }
+    .wheel-row input:focus,
+    .wheel-template-row input:focus,
+    .wheel-template-row select:focus {
       outline: none;
       border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22);
@@ -267,12 +273,17 @@
       background: #2c2c31;
       color: var(--text);
       transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+      white-space: nowrap;
     }
     .wheel-btn:hover {
       background: #35353b;
       border-color: var(--border-strong);
     }
     .wheel-btn:active { transform: translateY(1px); }
+    .wheel-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
     .wheel-btn.primary {
       background: var(--primary);
       border-color: transparent;
@@ -286,6 +297,41 @@
       color: #b4b4d6;
       box-shadow: none;
       cursor: not-allowed;
+    }
+
+    .wheel-template-box {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .wheel-template-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .wheel-template-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .wheel-template-row input {
+      flex: 1 1 130px;
+      min-width: 0;
+    }
+    .wheel-template-row select {
+      flex: 1 1 150px;
+      min-width: 0;
+      cursor: pointer;
+    }
+    .wheel-template-status {
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 18px;
     }
 
     .wheel-summary {
@@ -470,6 +516,23 @@
             <button class="wheel-btn" id="wheel-reset" type="button">恢复默认</button>
           </div>
 
+          <div class="wheel-template-box">
+            <div class="wheel-template-title">保存 / 调用模板（同一设备浏览器自动记住）</div>
+
+            <div class="wheel-template-row">
+              <input id="wheel-template-name" type="text" placeholder="模板名称，可不填">
+              <button class="wheel-btn" id="wheel-save" type="button">保存模板</button>
+            </div>
+
+            <div class="wheel-template-row">
+              <select id="wheel-template-select" aria-label="选择已保存模板"></select>
+              <button class="wheel-btn" id="wheel-load" type="button">调用</button>
+              <button class="wheel-btn" id="wheel-del-template" type="button">删除</button>
+            </div>
+
+            <div class="wheel-template-status" id="wheel-template-status"></div>
+          </div>
+
           <div class="wheel-summary" id="wheel-summary"></div>
         </div>
       </div>
@@ -514,12 +577,86 @@
     // 音乐配置：只改下面这两行链接
     // 文件在 static/audio/xxx.mp3 就写 '/audio/xxx.mp3'
     // =========================================================
-    var GLOBAL_MUSIC_URL = '/audio/win.mp3'; // 右上角播放按钮对应的音乐
-    var WIN_SOUND_URL = '';    // 抽中奖项时播放的音乐
+    var GLOBAL_MUSIC_URL = '/audio/win.mp3';
+    var WIN_SOUND_URL = '';
 
-    var GLOBAL_MUSIC_LOOP = true;            // 全局音乐是否循环播放
+    var GLOBAL_MUSIC_LOOP = true;
     var GLOBAL_MUSIC_VOLUME = 0.75;
     var WIN_SOUND_VOLUME = 0.85;
+
+    // =========================================================
+    // 本地存储配置
+    // =========================================================
+    var STORAGE_TEMPLATES_KEY = 'phx_wheel_templates_v1';
+    var STORAGE_CURRENT_KEY = 'phx_wheel_current_v1';
+
+    function safeGetStorage(key) {
+      try {
+        return window.localStorage.getItem(key);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function safeSetStorage(key, value) {
+      try {
+        window.localStorage.setItem(key, value);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function normalizeItems(list) {
+      if (!Array.isArray(list)) return null;
+      var out = [];
+      list.forEach(function (it) {
+        if (!it || typeof it !== 'object') return;
+        var name = String(it.name == null ? '' : it.name);
+        var weight = Number(it.weight);
+        if (!isFinite(weight) || weight < 0) weight = 0;
+        out.push({ name: name, weight: weight });
+      });
+      return out.length ? out : null;
+    }
+
+    function loadCurrentItems() {
+      var raw = safeGetStorage(STORAGE_CURRENT_KEY);
+      if (!raw) return null;
+      try {
+        return normalizeItems(JSON.parse(raw));
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveCurrentItems() {
+      safeSetStorage(STORAGE_CURRENT_KEY, JSON.stringify(items));
+    }
+
+    function loadTemplates() {
+      var raw = safeGetStorage(STORAGE_TEMPLATES_KEY);
+      if (!raw) return [];
+      try {
+        var arr = JSON.parse(raw);
+        if (!Array.isArray(arr)) return [];
+        return arr.map(function (t, idx) {
+          if (!t || typeof t !== 'object') return null;
+          var its = normalizeItems(t.items) || [];
+          return {
+            id: String(t.id || ('tpl_' + idx)),
+            name: String(t.name || ('模板 ' + (idx + 1))),
+            items: its
+          };
+        }).filter(Boolean);
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveTemplates(list) {
+      return safeSetStorage(STORAGE_TEMPLATES_KEY, JSON.stringify(list));
+    }
 
     // =========================================================
     // 全局音乐播放器
@@ -531,6 +668,7 @@
     var bgmAudio = null;
 
     function getBgmAudio() {
+      if (!GLOBAL_MUSIC_URL) return null;
       if (!bgmAudio) {
         bgmAudio = new Audio();
         bgmAudio.preload = 'auto';
@@ -554,10 +692,12 @@
       bgmIcon.textContent = playing ? '⏸' : '▶';
       bgmText.textContent = playing ? '暂停音乐' : '播放音乐';
       bgmToggle.classList.toggle('playing', playing);
+      bgmToggle.disabled = !GLOBAL_MUSIC_URL;
     }
 
     function toggleBgm() {
       var a = getBgmAudio();
+      if (!a) return;
 
       if (isBgmPlaying()) {
         a.pause();
@@ -585,6 +725,7 @@
     var winAudio = null;
 
     function getWinAudio() {
+      if (!WIN_SOUND_URL) return null;
       if (!winAudio) {
         winAudio = new Audio();
         winAudio.preload = 'auto';
@@ -602,9 +743,10 @@
       } catch (e) {}
     }
 
-    // 点击“开始抽取”时先静音解锁，避免 4 秒后浏览器拦截自动播放
     function unlockWinSound() {
+      if (!WIN_SOUND_URL) return;
       var a = getWinAudio();
+      if (!a) return;
       try {
         a.muted = true;
         var p = a.play();
@@ -627,7 +769,8 @@
     }
 
     function playWinSound() {
-      // 抽中时如果全局音乐在放，先暂停，避免两首声音叠在一起
+      if (!WIN_SOUND_URL) return;
+
       if (isBgmPlaying()) {
         bgmAudio.pause();
         syncBgmUI();
@@ -635,6 +778,8 @@
 
       stopWinSound();
       var a = getWinAudio();
+      if (!a) return;
+
       try {
         a.muted = false;
         a.volume = WIN_SOUND_VOLUME;
@@ -645,7 +790,7 @@
     }
 
     // =========================================================
-    // 以下逻辑不用改
+    // 转盘主体
     // =========================================================
     var canvas = widget.querySelector('#wheel-canvas');
     var ctx = canvas.getContext('2d');
@@ -655,6 +800,13 @@
     var spinBtn = widget.querySelector('#wheel-spin');
     var addBtn = widget.querySelector('#wheel-add');
     var resetBtn = widget.querySelector('#wheel-reset');
+
+    var templateNameInput = document.getElementById('wheel-template-name');
+    var templateSelect = document.getElementById('wheel-template-select');
+    var saveTemplateBtn = document.getElementById('wheel-save');
+    var loadTemplateBtn = document.getElementById('wheel-load');
+    var delTemplateBtn = document.getElementById('wheel-del-template');
+    var templateStatusEl = document.getElementById('wheel-template-status');
 
     var modal = document.getElementById('win-modal');
     var modalCard = document.getElementById('modal-card');
@@ -677,12 +829,17 @@
       { name: '谢谢参与', weight: 40 }
     ];
 
-    var items = defaultItems.map(function (x) {
-      return { name: x.name, weight: x.weight };
-    });
+    var savedCurrent = loadCurrentItems();
+    var items = savedCurrent
+      ? savedCurrent
+      : defaultItems.map(function (x) { return { name: x.name, weight: x.weight }; });
 
     var currentRotation = 0;
     var spinning = false;
+
+    function setTemplateStatus(text) {
+      if (templateStatusEl) templateStatusEl.textContent = text || '';
+    }
 
     function totalWeight() {
       return items.reduce(function (sum, it) {
@@ -729,7 +886,6 @@
       return 'tier-other';
     }
 
-    // 概率最低 = 一等奖，依次类推
     function buildTierMap(list) {
       var eligible = [];
       list.forEach(function (it, index) {
@@ -864,6 +1020,133 @@
       updateSummary();
     }
 
+    // =========================================================
+    // 模板渲染与操作
+    // =========================================================
+    function renderTemplateOptions(selectedId) {
+      var templates = loadTemplates();
+      var html = '<option value="">选择已保存模板...</option>';
+
+      templates.forEach(function (t) {
+        html += '<option value="' + escapeHtml(t.id) + '">' +
+          escapeHtml(t.name) + '（' + t.items.length + '项）' +
+          '</option>';
+      });
+
+      templateSelect.innerHTML = html;
+
+      var hasTpl = templates.length > 0;
+      loadTemplateBtn.disabled = !hasTpl;
+      delTemplateBtn.disabled = !hasTpl;
+
+      if (selectedId) {
+        templateSelect.value = selectedId;
+      }
+    }
+
+    function handleSaveTemplate() {
+      var rawName = (templateNameInput.value || '').trim();
+      var templates = loadTemplates();
+      var name = rawName || ('模板 ' + (templates.length + 1));
+
+      var snapshot = items.map(function (it) {
+        return {
+          name: String(it.name || '未命名'),
+          weight: Math.max(0, Number(it.weight) || 0)
+        };
+      });
+
+      if (!snapshot.length) {
+        setTemplateStatus('没有可保存的内容');
+        return;
+      }
+
+      var existing = templates.find(function (t) {
+        return t.name === name;
+      });
+
+      var selectedId;
+      if (existing) {
+        existing.items = snapshot;
+        selectedId = existing.id;
+        setTemplateStatus('已覆盖模板：' + name);
+      } else {
+        var newTpl = {
+          id: 'tpl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name: name,
+          items: snapshot
+        };
+        templates.push(newTpl);
+        selectedId = newTpl.id;
+        setTemplateStatus('已保存模板：' + name);
+      }
+
+      if (!saveTemplates(templates)) {
+        setTemplateStatus('保存失败：浏览器不允许本地存储');
+        return;
+      }
+
+      templateNameInput.value = '';
+      renderTemplateOptions(selectedId);
+    }
+
+    function handleLoadTemplate() {
+      var id = templateSelect.value;
+      if (!id) {
+        setTemplateStatus('请先在下拉框选择一个模板');
+        return;
+      }
+
+      var templates = loadTemplates();
+      var tpl = templates.find(function (t) { return t.id === id; });
+      if (!tpl) {
+        setTemplateStatus('模板不存在');
+        renderTemplateOptions();
+        return;
+      }
+
+      items = tpl.items.map(function (it) {
+        return { name: it.name, weight: it.weight };
+      });
+
+      currentRotation = 0;
+      canvas.style.transition = 'none';
+      canvas.style.transform = 'rotate(0deg)';
+      requestAnimationFrame(function () {
+        canvas.style.transition = '';
+      });
+
+      renderRows();
+      refresh();
+      saveCurrentItems();
+      setResult('<span class="hint">已调用模板，点击“开始抽取”</span>');
+      closeModal();
+      setTemplateStatus('已调用模板：' + tpl.name);
+    }
+
+    function handleDeleteTemplate() {
+      var id = templateSelect.value;
+      if (!id) {
+        setTemplateStatus('请先选择要删除的模板');
+        return;
+      }
+
+      var templates = loadTemplates();
+      var target = templates.find(function (t) { return t.id === id; });
+      var next = templates.filter(function (t) { return t.id !== id; });
+
+      if (!saveTemplates(next)) {
+        setTemplateStatus('删除失败：浏览器不允许本地存储');
+        return;
+      }
+
+      renderTemplateOptions();
+      setTemplateStatus(target ? ('已删除模板：' + target.name) : '已删除模板');
+    }
+
+    // =========================================================
+    // 弹窗
+    // =========================================================
     function setResult(html) {
       resultEl.innerHTML = html;
     }
@@ -887,6 +1170,9 @@
       modal.setAttribute('aria-hidden', 'true');
     }
 
+    // =========================================================
+    // 抽取
+    // =========================================================
     function spin() {
       if (spinning) return;
 
@@ -978,6 +1264,9 @@
       window.setTimeout(finish, 4400);
     }
 
+    // =========================================================
+    // 事件绑定
+    // =========================================================
     rowsEl.addEventListener('input', function (e) {
       var row = e.target.closest('.wheel-row');
       if (!row) return;
@@ -991,6 +1280,7 @@
       }
 
       refresh();
+      saveCurrentItems();
     });
 
     rowsEl.addEventListener('click', function (e) {
@@ -1003,12 +1293,14 @@
       items.splice(i, 1);
       renderRows();
       refresh();
+      saveCurrentItems();
     });
 
     addBtn.addEventListener('click', function () {
       items.push({ name: '新项目', weight: 10 });
       renderRows();
       refresh();
+      saveCurrentItems();
     });
 
     resetBtn.addEventListener('click', function () {
@@ -1026,12 +1318,18 @@
 
       renderRows();
       refresh();
+      saveCurrentItems();
       setResult('<span class="hint">点击下方“开始抽取”</span>');
       closeModal();
+      setTemplateStatus('已恢复默认配置（已保存的模板不受影响）');
     });
 
     spinBtn.addEventListener('click', spin);
     bgmToggle.addEventListener('click', toggleBgm);
+
+    saveTemplateBtn.addEventListener('click', handleSaveTemplate);
+    loadTemplateBtn.addEventListener('click', handleLoadTemplate);
+    delTemplateBtn.addEventListener('click', handleDeleteTemplate);
 
     modalClose.addEventListener('click', closeModal);
     modalAgain.addEventListener('click', function () {
@@ -1045,6 +1343,7 @@
       if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
     });
 
+    renderTemplateOptions();
     renderRows();
     refresh();
     syncBgmUI();
