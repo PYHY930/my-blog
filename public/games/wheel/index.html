@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>转盘 · -phX-</title>
+  <style>
+    :root {
+      --bg: #18181b;
+      --card: #242427;
+      --card-inner: #1c1c20;
+      --input-bg: #18181b;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --primary: #6366f1;
+      --primary-hover: #818cf8;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --danger-text: #f87171;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 顶部栏 */
+    .topbar {
+      border-bottom: 1px solid var(--border);
+      background: rgba(24, 24, 27, 0.88);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .topbar-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .brand { font-size: 22px; font-weight: 800; letter-spacing: 0.02em; }
+    .brand-sep { color: rgba(255, 255, 255, 0.25); font-weight: 400; }
+    .page-tag {
+      font-size: 14px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+    }
+    .back-btn:hover {
+      background: #2c2c31;
+      border-color: var(--border-strong);
+      transform: translateX(-2px);
+    }
+    .back-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    /* 主容器 */
+    .page-wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 28px 20px 48px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+    }
+
+    .wheel-widget {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 32px;
+      align-items: flex-start;
+    }
+
+    /* 转盘 */
+    .wheel-stage {
+      position: relative;
+      flex: 0 0 auto;
+      width: min(480px, 100%);
+      margin: 0 auto;
+    }
+    .wheel-ring {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      padding: 10px;
+      background: radial-gradient(circle at 30% 25%, #303036, #1c1c20 70%);
+      border: 1px solid var(--border-strong);
+      box-shadow: inset 0 2px 8px rgba(255,255,255,0.04), 0 16px 40px rgba(0,0,0,0.45);
+    }
+    .wheel-pointer {
+      position: absolute;
+      top: 1px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 12px solid transparent;
+      border-right: 12px solid transparent;
+      border-top: 26px solid #ef4444;
+      z-index: 4;
+      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5));
+    }
+    #wheel-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+      transform-origin: 50% 50%;
+      transition: transform 4.2s cubic-bezier(0.17, 0.67, 0.16, 1);
+    }
+
+    /* 右侧面板 */
+    .wheel-panel {
+      flex: 1 1 320px;
+      min-width: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .wheel-result {
+      min-height: 58px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .wheel-result .hint { color: var(--muted); font-weight: 500; font-size: 14px; }
+    .result-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.18);
+      color: #a5b4fc;
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      white-space: nowrap;
+    }
+
+    .wheel-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 310px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .wheel-rows::-webkit-scrollbar { width: 6px; }
+    .wheel-rows::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+
+    .wheel-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 86px 58px 34px;
+      gap: 8px;
+      align-items: center;
+    }
+    .wheel-row input {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 14px;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .wheel-row input::placeholder { color: #6b7280; }
+    .wheel-row input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22);
+    }
+
+    .wheel-percent {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      padding-right: 2px;
+    }
+    .wheel-del {
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border-radius: 10px;
+      width: 34px;
+      height: 34px;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.16s ease;
+    }
+    .wheel-del:hover { background: rgba(239, 68, 68, 0.26); }
+
+    .wheel-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+    .wheel-btn {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 15px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #2c2c31;
+      color: var(--text);
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+    .wheel-btn:hover {
+      background: #35353b;
+      border-color: var(--border-strong);
+    }
+    .wheel-btn:active { transform: translateY(1px); }
+    .wheel-btn.primary {
+      background: var(--primary);
+      border-color: transparent;
+      color: #fff;
+      padding: 10px 20px;
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.32);
+    }
+    .wheel-btn.primary:hover { background: var(--primary-hover); }
+    .wheel-btn.primary:disabled {
+      background: #3f3f6e;
+      color: #b4b4d6;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .wheel-summary {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+      padding-top: 2px;
+    }
+
+    /* 中奖弹窗 */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
+    }
+    .modal-overlay.open {
+      opacity: 1;
+      visibility: visible;
+    }
+    .modal-card {
+      position: relative;
+      width: min(420px, 100%);
+      background: #232327;
+      border: 1px solid var(--border-strong);
+      border-radius: 24px;
+      padding: 32px 26px 26px;
+      text-align: center;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+      transform: translateY(14px) scale(0.96);
+      transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+      overflow: hidden;
+    }
+    .modal-overlay.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+    .modal-glow {
+      position: absolute;
+      inset: -40% -20% auto;
+      height: 220px;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.42), transparent 68%);
+      pointer-events: none;
+    }
+    .modal-card.tier-1 .modal-glow {
+      background: radial-gradient(circle, rgba(250, 204, 21, 0.45), transparent 68%);
+    }
+    .modal-card.tier-2 .modal-glow {
+      background: radial-gradient(circle, rgba(148, 163, 184, 0.42), transparent 68%);
+    }
+    .modal-card.tier-3 .modal-glow {
+      background: radial-gradient(circle, rgba(251, 146, 60, 0.42), transparent 68%);
+    }
+
+    .modal-emoji {
+      font-size: 44px;
+      line-height: 1;
+      margin-bottom: 10px;
+      position: relative;
+    }
+    .modal-sub {
+      font-size: 14px;
+      letter-spacing: 0.16em;
+      color: var(--muted);
+      margin-bottom: 6px;
+      position: relative;
+    }
+    .modal-tier {
+      margin: 0 0 18px;
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      position: relative;
+    }
+    .modal-card.tier-1 .modal-tier { color: #facc15; }
+    .modal-card.tier-2 .modal-tier { color: #cbd5e1; }
+    .modal-card.tier-3 .modal-tier { color: #fb923c; }
+    .modal-card.tier-other .modal-tier { color: #a5b4fc; }
+
+    .modal-info {
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+      position: relative;
+      margin-bottom: 20px;
+    }
+    .info-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      font-size: 14px;
+    }
+    .info-label { color: var(--muted); white-space: nowrap; }
+    .info-value {
+      font-weight: 700;
+      color: var(--text);
+      text-align: right;
+      word-break: break-word;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      position: relative;
+    }
+    .modal-actions .wheel-btn { flex: 1 1 0; }
+
+    @media (max-width: 780px) {
+      .card { padding: 20px; }
+      .wheel-widget { gap: 22px; }
+      .wheel-stage { width: min(380px, 100%); }
+      .wheel-row { grid-template-columns: minmax(0, 1fr) 78px 52px 34px; }
+    }
+    @media (max-width: 520px) {
+      .topbar-inner { padding: 12px 14px; }
+      .page-wrap { padding: 18px 14px 36px; }
+      .brand { font-size: 19px; }
+      .back-btn { padding: 7px 12px; font-size: 13px; }
+      .wheel-row { grid-template-columns: minmax(0, 1fr) 72px 48px 34px; gap: 6px; }
+      .modal-tier { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-group" href="/" title="返回主页">
+        <span class="brand">-phX-</span>
+        <span class="brand-sep">/</span>
+        <span class="page-tag">转盘</span>
+      </a>
+      <a class="back-btn" href="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 12H5M12 19l-7-7 7-7"/>
+        </svg>
+        <span>返回主页</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <section class="card">
+      <div class="wheel-widget" id="wheel-widget">
+        <div class="wheel-stage">
+          <div class="wheel-ring">
+            <div class="wheel-pointer"></div>
+            <canvas id="wheel-canvas" width="640" height="640"></canvas>
+          </div>
+        </div>
+
+        <div class="wheel-panel">
+          <div class="wheel-result" id="wheel-result">
+            <span class="hint">点击下方“开始抽取”</span>
+          </div>
+
+          <div class="wheel-rows" id="wheel-rows"></div>
+
+          <div class="wheel-actions">
+            <button class="wheel-btn primary" id="wheel-spin" type="button">开始抽取</button>
+            <button class="wheel-btn" id="wheel-add" type="button">+ 添加一项</button>
+            <button class="wheel-btn" id="wheel-reset" type="button">恢复默认</button>
+          </div>
+
+          <div class="wheel-summary" id="wheel-summary"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 中奖弹窗 -->
+  <div class="modal-overlay" id="win-modal" aria-hidden="true">
+    <div class="modal-card tier-other" id="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-tier">
+      <div class="modal-glow"></div>
+      <div class="modal-emoji">🎉</div>
+      <div class="modal-sub">恭喜中奖</div>
+      <h2 class="modal-tier" id="modal-tier">一等奖</h2>
+
+      <div class="modal-info">
+        <div class="info-row">
+          <span class="info-label">中奖项目</span>
+          <span class="info-value" id="modal-name">-</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">实际概率</span>
+          <span class="info-value" id="modal-prob">-</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">等级说明</span>
+          <span class="info-value" id="modal-desc">-</span>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="wheel-btn" id="modal-close" type="button">收下好运</button>
+        <button class="wheel-btn primary" id="modal-again" type="button">再抽一次</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    var widget = document.getElementById('wheel-widget');
+    if (!widget) return;
+
+    var canvas = widget.querySelector('#wheel-canvas');
+    var ctx = canvas.getContext('2d');
+    var rowsEl = widget.querySelector('#wheel-rows');
+    var summaryEl = widget.querySelector('#wheel-summary');
+    var resultEl = widget.querySelector('#wheel-result');
+    var spinBtn = widget.querySelector('#wheel-spin');
+    var addBtn = widget.querySelector('#wheel-add');
+    var resetBtn = widget.querySelector('#wheel-reset');
+
+    var modal = document.getElementById('win-modal');
+    var modalCard = document.getElementById('modal-card');
+    var modalTier = document.getElementById('modal-tier');
+    var modalName = document.getElementById('modal-name');
+    var modalProb = document.getElementById('modal-prob');
+    var modalDesc = document.getElementById('modal-desc');
+    var modalClose = document.getElementById('modal-close');
+    var modalAgain = document.getElementById('modal-again');
+
+    var colors = [
+      '#6366f1', '#06b6d4', '#f59e0b', '#10b981',
+      '#ec4899', '#8b5cf6', '#14b8a6', '#f97316'
+    ];
+
+    var defaultItems = [
+      { name: '一等奖', weight: 10 },
+      { name: '二等奖', weight: 20 },
+      { name: '三等奖', weight: 30 },
+      { name: '谢谢参与', weight: 40 }
+    ];
+
+    var items = defaultItems.map(function (x) {
+      return { name: x.name, weight: x.weight };
+    });
+
+    var currentRotation = 0;
+    var spinning = false;
+
+    function totalWeight() {
+      return items.reduce(function (sum, it) {
+        return sum + Math.max(0, Number(it.weight) || 0);
+      }, 0);
+    }
+
+    function normalizedPercent(i) {
+      var total = totalWeight();
+      if (total <= 0) return 0;
+      return Math.max(0, Number(items[i].weight) || 0) / total * 100;
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // 数字转中文（用于一等奖、二等奖...）
+    function toChineseNumber(n) {
+      var digits = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+      if (n <= 0) return '';
+      if (n <= 10) return n === 10 ? '十' : digits[n];
+      if (n < 20) return '十' + digits[n % 10];
+      if (n < 100) {
+        var tens = Math.floor(n / 10);
+        var ones = n % 10;
+        return digits[tens] + '十' + (ones ? digits[ones] : '');
+      }
+      return String(n);
+    }
+
+    function tierNameByRank(rank) {
+      return toChineseNumber(rank) + '等奖';
+    }
+
+    function tierClassByRank(rank) {
+      if (rank === 1) return 'tier-1';
+      if (rank === 2) return 'tier-2';
+      if (rank === 3) return 'tier-3';
+      return 'tier-other';
+    }
+
+    // 按概率从低到高排：概率最低 = 一等奖，依次类推
+    function buildTierMap(list) {
+      var eligible = [];
+      list.forEach(function (it, index) {
+        var w = Math.max(0, Number(it.weight) || 0);
+        if (w > 0) eligible.push({ index: index, weight: w });
+      });
+
+      eligible.sort(function (a, b) {
+        if (a.weight !== b.weight) return a.weight - b.weight;
+        return a.index - b.index;
+      });
+
+      var map = {};
+      eligible.forEach(function (entry, i) {
+        map[entry.index] = {
+          rank: i + 1,
+          tier: tierNameByRank(i + 1),
+          totalRanks: eligible.length
+        };
+      });
+      return map;
+    }
+
+    function renderRows() {
+      rowsEl.innerHTML = items.map(function (it, i) {
+        var pct = normalizedPercent(i).toFixed(1);
+        return '<div class="wheel-row" data-index="' + i + '">' +
+          '<input class="wheel-name" type="text" value="' + escapeHtml(it.name) + '" placeholder="名称">' +
+          '<input class="wheel-weight" type="number" min="0" step="0.1" value="' + escapeHtml(it.weight) + '" placeholder="权重">' +
+          '<span class="wheel-percent">' + pct + '%</span>' +
+          '<button class="wheel-del" type="button" title="删除">×</button>' +
+        '</div>';
+      }).join('');
+    }
+
+    function updateSummary() {
+      var total = totalWeight();
+
+      rowsEl.querySelectorAll('.wheel-row').forEach(function (row, i) {
+        var span = row.querySelector('.wheel-percent');
+        if (span) span.textContent = normalizedPercent(i).toFixed(1) + '%';
+      });
+
+      if (total <= 0) {
+        summaryEl.textContent = '请至少设置一项大于 0 的概率/权重。';
+        spinBtn.disabled = true;
+      } else {
+        summaryEl.textContent =
+          '总权重：' + total.toFixed(1) + '。概率最低的项目对应一等奖，按概率从低到高依次为二等奖、三等奖……' +
+          (Math.abs(total - 100) < 0.001
+            ? '当前总和为 100。'
+            : '总和不是 100 会自动按权重归一化。');
+        spinBtn.disabled = false;
+      }
+    }
+
+    function drawWheel() {
+      var w = canvas.width;
+      var h = canvas.height;
+      var cx = w / 2;
+      var cy = h / 2;
+      var r = Math.min(w, h) / 2 - 8;
+
+      ctx.clearRect(0, 0, w, h);
+
+      var total = totalWeight();
+      if (total <= 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = '#27272a';
+        ctx.fill();
+        ctx.fillStyle = '#9ca3af';
+        ctx.font = 'bold 24px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('请设置概率', cx, cy);
+        return;
+      }
+
+      var start = -Math.PI / 2;
+
+      items.forEach(function (it, i) {
+        var weight = Math.max(0, Number(it.weight) || 0);
+        if (weight <= 0) return;
+
+        var angle = weight / total * Math.PI * 2;
+        var end = start + angle;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, start, end);
+        ctx.closePath();
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(24, 24, 27, 0.55)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        var mid = start + angle / 2;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(mid);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 22px system-ui, "PingFang SC", sans-serif';
+
+        var label = String(it.name || '未命名').trim();
+        if (label.length > 8) label = label.slice(0, 8) + '…';
+        ctx.fillText(label, r * 0.62, 0);
+        ctx.restore();
+
+        start = end;
+      });
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+      ctx.fillStyle = '#1c1c20';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+      ctx.fillStyle = '#6366f1';
+      ctx.fill();
+    }
+
+    function refresh() {
+      drawWheel();
+      updateSummary();
+    }
+
+    function setResult(html) {
+      resultEl.innerHTML = html;
+    }
+
+    function openModal(info) {
+      modalTier.textContent = info.tier;
+      modalName.textContent = info.name;
+      modalProb.textContent = info.pct + '%';
+      modalDesc.textContent = info.tier + '（概率从低到高排序）';
+
+      modalCard.classList.remove('tier-1', 'tier-2', 'tier-3', 'tier-other');
+      modalCard.classList.add(info.tierClass);
+
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeModal() {
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+
+    function spin() {
+      if (spinning) return;
+
+      var total = totalWeight();
+      if (total <= 0) return;
+
+      spinning = true;
+      spinBtn.disabled = true;
+      setResult('<span class="hint">转动中…</span>');
+
+      // 快照，避免转动期间输入变化导致概率和结果不一致
+      var snapshot = items.map(function (it) {
+        return {
+          name: it.name,
+          weight: Math.max(0, Number(it.weight) || 0)
+        };
+      });
+
+      var snapTotal = snapshot.reduce(function (sum, it) {
+        return sum + it.weight;
+      }, 0);
+
+      var tierMap = buildTierMap(snapshot);
+
+      var rand = Math.random() * snapTotal;
+      var acc = 0;
+      var chosen = 0;
+      var chosenCum = 0;
+
+      for (var i = 0; i < snapshot.length; i++) {
+        var weight = snapshot[i].weight;
+        if (weight <= 0) continue;
+
+        if (rand < acc + weight) {
+          chosen = i;
+          chosenCum = acc;
+          break;
+        }
+        acc += weight;
+      }
+
+      var chosenWeight = snapshot[chosen].weight;
+      var chosenName = snapshot[chosen].name || '未命名';
+      var chosenPct = (chosenWeight / snapTotal * 100).toFixed(1);
+
+      var centerDeg = ((chosenCum + chosenWeight / 2) / snapTotal) * 360;
+      var currentMod = ((currentRotation % 360) + 360) % 360;
+      var desiredMod = (((360 - centerDeg) % 360) + 360) % 360;
+      var delta = ((desiredMod - currentMod + 360) % 360);
+      var target = currentRotation + 5 * 360 + delta;
+
+      currentRotation = target;
+
+      canvas.style.transition = 'transform 4.2s cubic-bezier(0.17, 0.67, 0.16, 1)';
+      canvas.style.transform = 'rotate(' + target + 'deg)';
+
+      var finished = false;
+      function finish() {
+        if (finished) return;
+        finished = true;
+
+        spinning = false;
+        spinBtn.disabled = false;
+
+        var tierInfo = tierMap[chosen] || {
+          rank: 1,
+          tier: '一等奖',
+          totalRanks: 1
+        };
+
+        setResult(
+          '<span>' + escapeHtml(tierInfo.tier) + '：' + escapeHtml(chosenName) + '</span>' +
+          '<span class="result-badge">实际概率 ' + chosenPct + '%</span>'
+        );
+
+        openModal({
+          tier: tierInfo.tier,
+          tierClass: tierClassByRank(tierInfo.rank),
+          name: chosenName,
+          pct: chosenPct
+        });
+      }
+
+      canvas.addEventListener('transitionend', finish, { once: true });
+      window.setTimeout(finish, 4400);
+    }
+
+    rowsEl.addEventListener('input', function (e) {
+      var row = e.target.closest('.wheel-row');
+      if (!row) return;
+
+      var i = Number(row.dataset.index);
+
+      if (e.target.classList.contains('wheel-name')) {
+        items[i].name = e.target.value;
+      } else if (e.target.classList.contains('wheel-weight')) {
+        items[i].weight = e.target.value === '' ? 0 : Number(e.target.value);
+      }
+
+      refresh();
+    });
+
+    rowsEl.addEventListener('click', function (e) {
+      if (!e.target.classList.contains('wheel-del')) return;
+
+      var row = e.target.closest('.wheel-row');
+      if (!row) return;
+
+      var i = Number(row.dataset.index);
+      items.splice(i, 1);
+      renderRows();
+      refresh();
+    });
+
+    addBtn.addEventListener('click', function () {
+      items.push({ name: '新项目', weight: 10 });
+      renderRows();
+      refresh();
+    });
+
+    resetBtn.addEventListener('click', function () {
+      items = defaultItems.map(function (x) {
+        return { name: x.name, weight: x.weight };
+      });
+
+      currentRotation = 0;
+      canvas.style.transition = 'none';
+      canvas.style.transform = 'rotate(0deg)';
+
+      requestAnimationFrame(function () {
+        canvas.style.transition = '';
+      });
+
+      renderRows();
+      refresh();
+      setResult('<span class="hint">点击下方“开始抽取”</span>');
+      closeModal();
+    });
+
+    spinBtn.addEventListener('click', spin);
+    modalClose.addEventListener('click', closeModal);
+    modalAgain.addEventListener('click', function () {
+      closeModal();
+      window.setTimeout(spin, 180);
+    });
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+    });
+
+    renderRows();
+    refresh();
+  })();
+  </script>
+</body>
+</html>

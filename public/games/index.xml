@@ -34,5 +34,18 @@
     style=&#34;border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);&#34;&gt;
 &lt;/iframe&gt;</description>
     </item>
+    <item>
+      <title>转盘</title>
+      <link>https://pkthomas.dpdns.org/games/wheel/</link>
+      <pubDate>Mon, 19 Oct 2026 14:02:49 +0800</pubDate>
+      <guid>https://pkthomas.dpdns.org/games/wheel/</guid>
+      <description>&lt;p&gt;来玩一下我们制作的转盘：&lt;/p&gt;
+&lt;iframe 
+    src=&#34;https://pkthomas.dpdns.org/games/wheel/index.html&#34; 
+    width=&#34;100%&#34; 
+    height=&#34;700px&#34; 
+    style=&#34;border: none; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);&#34;&gt;
+&lt;/iframe&gt;</description>
+    </item>
   </channel>
 </rss>
