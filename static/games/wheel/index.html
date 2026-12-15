@@ -31,7 +31,6 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* 顶部栏 */
     .topbar {
       border-bottom: 1px solid var(--border);
       background: rgba(24, 24, 27, 0.88);
@@ -66,6 +65,13 @@
       padding: 3px 10px;
       border-radius: 999px;
     }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .back-btn {
       display: inline-flex;
       align-items: center;
@@ -78,16 +84,21 @@
       font-size: 14px;
       font-weight: 600;
       text-decoration: none;
+      cursor: pointer;
       transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
     }
     .back-btn:hover {
       background: #2c2c31;
       border-color: var(--border-strong);
-      transform: translateX(-2px);
     }
+    .back-btn:active { transform: translateY(1px); }
     .back-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .back-btn.playing {
+      border-color: rgba(99, 102, 241, 0.55);
+      background: rgba(99, 102, 241, 0.16);
+      color: #c7d2fe;
+    }
 
-    /* 主容器 */
     .page-wrap {
       max-width: 1040px;
       margin: 0 auto;
@@ -108,7 +119,6 @@
       align-items: flex-start;
     }
 
-    /* 转盘 */
     .wheel-stage {
       position: relative;
       flex: 0 0 auto;
@@ -147,7 +157,6 @@
       transition: transform 4.2s cubic-bezier(0.17, 0.67, 0.16, 1);
     }
 
-    /* 右侧面板 */
     .wheel-panel {
       flex: 1 1 320px;
       min-width: 280px;
@@ -286,7 +295,6 @@
       padding-top: 2px;
     }
 
-    /* 中奖弹窗 */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -422,12 +430,20 @@
         <span class="brand-sep">/</span>
         <span class="page-tag">转盘</span>
       </a>
-      <a class="back-btn" href="/">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 12H5M12 19l-7-7 7-7"/>
-        </svg>
-        <span>返回主页</span>
-      </a>
+
+      <div class="top-actions">
+        <button class="back-btn" id="bgm-toggle" type="button" title="播放/暂停音乐">
+          <span id="bgm-icon">▶</span>
+          <span id="bgm-text">播放音乐</span>
+        </button>
+
+        <a class="back-btn" href="/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+          <span>返回主页</span>
+        </a>
+      </div>
     </div>
   </header>
 
@@ -460,7 +476,6 @@
     </section>
   </main>
 
-  <!-- 中奖弹窗 -->
   <div class="modal-overlay" id="win-modal" aria-hidden="true">
     <div class="modal-card tier-other" id="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-tier">
       <div class="modal-glow"></div>
@@ -495,6 +510,143 @@
     var widget = document.getElementById('wheel-widget');
     if (!widget) return;
 
+    // =========================================================
+    // 音乐配置：只改下面这两行链接
+    // 文件在 static/audio/xxx.mp3 就写 '/audio/xxx.mp3'
+    // =========================================================
+    var GLOBAL_MUSIC_URL = '/audio/win.mp3'; // 右上角播放按钮对应的音乐
+    var WIN_SOUND_URL = '';    // 抽中奖项时播放的音乐
+
+    var GLOBAL_MUSIC_LOOP = true;            // 全局音乐是否循环播放
+    var GLOBAL_MUSIC_VOLUME = 0.75;
+    var WIN_SOUND_VOLUME = 0.85;
+
+    // =========================================================
+    // 全局音乐播放器
+    // =========================================================
+    var bgmToggle = document.getElementById('bgm-toggle');
+    var bgmIcon = document.getElementById('bgm-icon');
+    var bgmText = document.getElementById('bgm-text');
+
+    var bgmAudio = null;
+
+    function getBgmAudio() {
+      if (!bgmAudio) {
+        bgmAudio = new Audio();
+        bgmAudio.preload = 'auto';
+        bgmAudio.src = GLOBAL_MUSIC_URL;
+        bgmAudio.loop = GLOBAL_MUSIC_LOOP;
+        bgmAudio.volume = GLOBAL_MUSIC_VOLUME;
+
+        bgmAudio.addEventListener('play', syncBgmUI);
+        bgmAudio.addEventListener('pause', syncBgmUI);
+        bgmAudio.addEventListener('ended', syncBgmUI);
+      }
+      return bgmAudio;
+    }
+
+    function isBgmPlaying() {
+      return bgmAudio && !bgmAudio.paused && !bgmAudio.ended;
+    }
+
+    function syncBgmUI() {
+      var playing = isBgmPlaying();
+      bgmIcon.textContent = playing ? '⏸' : '▶';
+      bgmText.textContent = playing ? '暂停音乐' : '播放音乐';
+      bgmToggle.classList.toggle('playing', playing);
+    }
+
+    function toggleBgm() {
+      var a = getBgmAudio();
+
+      if (isBgmPlaying()) {
+        a.pause();
+        syncBgmUI();
+        return;
+      }
+
+      try {
+        a.volume = GLOBAL_MUSIC_VOLUME;
+        var p = a.play();
+        if (p && p.catch) {
+          p.catch(function () {
+            syncBgmUI();
+          });
+        }
+        syncBgmUI();
+      } catch (e) {
+        syncBgmUI();
+      }
+    }
+
+    // =========================================================
+    // 中奖音效
+    // =========================================================
+    var winAudio = null;
+
+    function getWinAudio() {
+      if (!winAudio) {
+        winAudio = new Audio();
+        winAudio.preload = 'auto';
+        winAudio.src = WIN_SOUND_URL;
+        winAudio.volume = WIN_SOUND_VOLUME;
+      }
+      return winAudio;
+    }
+
+    function stopWinSound() {
+      if (!winAudio) return;
+      try {
+        winAudio.pause();
+        winAudio.currentTime = 0;
+      } catch (e) {}
+    }
+
+    // 点击“开始抽取”时先静音解锁，避免 4 秒后浏览器拦截自动播放
+    function unlockWinSound() {
+      var a = getWinAudio();
+      try {
+        a.muted = true;
+        var p = a.play();
+        if (p && p.then) {
+          p.then(function () {
+            a.pause();
+            a.currentTime = 0;
+            a.muted = false;
+          }).catch(function () {
+            a.muted = false;
+          });
+        } else {
+          a.pause();
+          a.currentTime = 0;
+          a.muted = false;
+        }
+      } catch (e) {
+        a.muted = false;
+      }
+    }
+
+    function playWinSound() {
+      // 抽中时如果全局音乐在放，先暂停，避免两首声音叠在一起
+      if (isBgmPlaying()) {
+        bgmAudio.pause();
+        syncBgmUI();
+      }
+
+      stopWinSound();
+      var a = getWinAudio();
+      try {
+        a.muted = false;
+        a.volume = WIN_SOUND_VOLUME;
+        a.currentTime = 0;
+        var p = a.play();
+        if (p && p.catch) p.catch(function () {});
+      } catch (e) {}
+    }
+
+    // =========================================================
+    // 以下逻辑不用改
+    // =========================================================
     var canvas = widget.querySelector('#wheel-canvas');
     var ctx = canvas.getContext('2d');
     var rowsEl = widget.querySelector('#wheel-rows');
@@ -553,7 +705,6 @@
         .replace(/'/g, '&#39;');
     }
 
-    // 数字转中文（用于一等奖、二等奖...）
     function toChineseNumber(n) {
       var digits = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
       if (n <= 0) return '';
@@ -578,7 +729,7 @@
       return 'tier-other';
     }
 
-    // 按概率从低到高排：概率最低 = 一等奖，依次类推
+    // 概率最低 = 一等奖，依次类推
     function buildTierMap(list) {
       var eligible = [];
       list.forEach(function (it, index) {
@@ -721,7 +872,7 @@
       modalTier.textContent = info.tier;
       modalName.textContent = info.name;
       modalProb.textContent = info.pct + '%';
-      modalDesc.textContent = info.tier + '（概率从低到高排序）';
+      modalDesc.textContent = info.tier + '（按概率从低到高排序）';
 
       modalCard.classList.remove('tier-1', 'tier-2', 'tier-3', 'tier-other');
       modalCard.classList.add(info.tierClass);
@@ -731,6 +882,7 @@
     }
 
     function closeModal() {
+      stopWinSound();
       modal.classList.remove('open');
       modal.setAttribute('aria-hidden', 'true');
     }
@@ -745,7 +897,9 @@
       spinBtn.disabled = true;
       setResult('<span class="hint">转动中…</span>');
 
-      // 快照，避免转动期间输入变化导致概率和结果不一致
+      stopWinSound();
+      unlockWinSound();
+
       var snapshot = items.map(function (it) {
         return {
           name: it.name,
@@ -809,6 +963,8 @@
           '<span>' + escapeHtml(tierInfo.tier) + '：' + escapeHtml(chosenName) + '</span>' +
           '<span class="result-badge">实际概率 ' + chosenPct + '%</span>'
         );
+
+        playWinSound();
 
         openModal({
           tier: tierInfo.tier,
@@ -875,6 +1031,8 @@
     });
 
     spinBtn.addEventListener('click', spin);
+    bgmToggle.addEventListener('click', toggleBgm);
+
     modalClose.addEventListener('click', closeModal);
     modalAgain.addEventListener('click', function () {
       closeModal();
@@ -889,6 +1047,7 @@
 
     renderRows();
     refresh();
+    syncBgmUI();
   })();
   </script>
 </body>
