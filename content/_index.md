@@ -118,6 +118,8 @@ layout: "single"
     <h3>📅 更新日志</h3>
     <div class="log-content">
         <ul class="update-list">
+            <li><span class="date">2026-12-14</span> 加入转盘</li>
+            <li><span class="date">2026-12-10</span> 加入新的小游戏</li>
             <li><span class="date">2026-10-23</span> 加入新板块：相册</li>
             <li><span class="date">2026-10-22</span> 加入AI助手（deepseek），但由于经费不足，AI目前无法正常使用</li>
             <li><span class="date">2026-10-21</span> 修改文章建立时间，作者等显示</li>
